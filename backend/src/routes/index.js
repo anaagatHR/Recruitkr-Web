@@ -9,6 +9,7 @@ import blogRoutes from './blog.routes.js';
 import chatRoutes from './chat.routes.js';
 import contactRoutes from './contact.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
+import internalRoutes from './internal.routes.js';
 import jobsRoutes from './jobs.routes.js';
 import messageRoutes from './message.routes.js';
 import resumeRoutes from './resume.routes.js';
@@ -51,5 +52,7 @@ router.use('/conversations', messageRoutes);
 router.use('/uploads', uploadRoutes);
 router.use('/site-content', siteContentRoutes);
 router.use('/studio', studioRoutes);
+// OS -> website (candidate team chat), guarded by RK_INTERNAL_SECRET.
+router.use('/internal', internalRoutes);
 
 export default router;

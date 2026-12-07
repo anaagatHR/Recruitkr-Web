@@ -72,6 +72,17 @@ const userSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
+    // The single shared "RecruitKr team" account that answers candidate chats
+    // from the OS. Nobody can sign in to it (random password, login blocked).
+    isTeamAccount: {
+      type: Boolean,
+      default: undefined,
+      index: { sparse: true },
+    },
+    // Set when the user deleted their account; the doc is kept anonymised.
+    deletedAt: {
+      type: Date,
+    },
   },
   { timestamps: true },
 );
