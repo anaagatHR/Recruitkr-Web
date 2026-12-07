@@ -43,7 +43,7 @@ const faqCategories: FaqCategory[] = [
       {
         question: "Where is RecruitKr located?",
         answer:
-          "RecruitKr operates from Rajasthan, India and provides recruitment and staffing services to companies across India.",
+          "RecruitKr is based in Jaipur, Rajasthan, with an office at Bhamashah Techno Hub, Sansthan Path, Jhalana Gram, Malviya Nagar, Jaipur 302017. It provides recruitment and staffing services to companies across India.",
       },
       {
         question: "Does RecruitKr provide nationwide hiring services?",
@@ -136,6 +136,33 @@ const faqCategories: FaqCategory[] = [
       {
         question: "Can RecruitKr recruit for specialized roles?",
         answer: "Yes, RecruitKr can assist in recruiting for specialized roles depending on the client's requirements.",
+      },
+    ],
+  },
+  {
+    // Written for the searches people actually make ("recruitment agency in Jaipur", "non tech jobs in Jaipur"):
+    // answer engines quote FAQPage answers, so each one is a complete, factual sentence.
+    title: "Jobs and Hiring in Jaipur",
+    items: [
+      {
+        question: "Is RecruitKr a recruitment agency in Jaipur?",
+        answer:
+          "Yes. RecruitKr is a recruitment agency headquartered in Jaipur, Rajasthan, with an office at Bhamashah Techno Hub, Malviya Nagar. It recruits for companies in Jaipur and across India, and job seekers apply free of charge.",
+      },
+      {
+        question: "How do I find jobs in Jaipur on RecruitKr?",
+        answer:
+          "Open the Jobs in Jaipur page at recruitkr.com/jobs-in-jaipur, or pick a role and city in the search on the RecruitKr homepage. Listings come from employers RecruitKr has verified, and applying costs nothing.",
+      },
+      {
+        question: "What non-tech jobs are available in Jaipur?",
+        answer:
+          "Most openings RecruitKr fills in Jaipur are non-tech roles, such as sales, telecalling, accounts, front office and reception, data entry, teaching, driving, marketing, HR and delivery. Many are entry-level and open to freshers.",
+      },
+      {
+        question: "How can a company hire employees in Jaipur through RecruitKr?",
+        answer:
+          "Share the role on the RecruitKr Employers page or call +91 90019 65072. RecruitKr's Jaipur team sources and screens candidates and sends a shortlist, for single hires, bulk hiring or contract staffing.",
       },
     ],
   },
