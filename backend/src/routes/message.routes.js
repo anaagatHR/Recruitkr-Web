@@ -4,6 +4,7 @@ import {
   createConversation,
   createDirectConversation,
   getMessages,
+  getTeamConversation,
   listConversations,
   markConversationRead,
   scheduleInterview,
@@ -22,6 +23,8 @@ router.get('/', listConversations);
 router.post('/', createConversation);
 // Recruiter → candidate direct chat from search (no application needed).
 router.post('/direct', createDirectConversation);
+// Candidate's thread with the RecruitKr team (answered from the OS). Before /:id.
+router.get('/team', requireRole('candidate'), getTeamConversation);
 router.get('/:id/messages', getMessages);
 router.post('/:id/messages', messageFileUpload.single('file'), sendMessage);
 router.post('/:id/typing', sendTyping);

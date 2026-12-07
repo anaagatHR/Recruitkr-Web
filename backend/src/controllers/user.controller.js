@@ -1,7 +1,12 @@
+import crypto from 'node:crypto';
+
 import { StatusCodes } from 'http-status-codes';
 
+import { Application } from '../models/Application.js';
+import { CandidateFile } from '../models/CandidateFile.js';
 import { CandidateProfile } from '../models/CandidateProfile.js';
 import { ClientProfile } from '../models/ClientProfile.js';
+import { Conversation } from '../models/Conversation.js';
 import { Resume } from '../models/Resume.js';
 import { User } from '../models/User.js';
 import {
@@ -11,9 +16,10 @@ import {
 } from '../services/candidateProfile.service.js';
 import { deleteImageKitFile, uploadBufferToImageKit } from '../services/imagekit.js';
 import { buildGeneratedResumeData } from '../services/resume.service.js';
-import { indexCandidate, isSolrConfigured } from '../services/solr.service.js';
+import { deleteCandidateFromSolr, indexCandidate, isSolrConfigured } from '../services/solr.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { hashPassword, verifyPassword } from '../utils/security.js';
 
 // If-Match: "3" (or W/"3", or 3) -> 3. Absent or malformed -> null (no precondition).
 export const parseIfMatchRevision = (header) => {
@@ -494,3 +500,100 @@ export const deleteCandidateVideo = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Video removed' });
 });
 
+
+export const DELETED_USER_NAME = 'Deleted user';
+export const deletedEmailFor = (userId) => `deleted-${userId}@deleted.recruitkr.com`;
+
+/**
+ * In-app account deletion for candidates (required by Google Play). Removes the
+ * candidate's files and profile, anonymises their applications and chat
+ * snapshots, and anonymises the User doc so it can never sign in again.
+ * Local accounts confirm with their password; Google accounts need none.
+ */
+export const deleteMyAccount = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const user = await User.findById(userId).select('+passwordHash +authProvider').exec();
+  if (!user || user.deletedAt) {
+    throw new ApiError(StatusCodes.NOT_FOUND, 'User not found');
+  }
+
+  if (user.authProvider !== 'google') {
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!password) {
+      throw new ApiError(StatusCodes.BAD_REQUEST, 'Please enter your password to delete your account');
+    }
+    const ok = await verifyPassword(user.passwordHash, password);
+    if (!ok) {
+      throw new ApiError(StatusCodes.UNAUTHORIZED, 'Incorrect password. Please try again.');
+    }
+  }
+
+  const [resume, profile, files] = await Promise.all([
+    Resume.findOne({ candidateUserId: userId }).select('resumeFileId').lean().exec(),
+    CandidateProfile.findOne({ userId }).select('profilePhotoFileId videos').lean().exec(),
+    CandidateFile.find({ candidateUserId: userId }).select('fileId').lean().exec(),
+  ]);
+
+  // Uploaded files: best effort, a storage hiccup must not block the deletion.
+  const fileIds = [
+    resume?.resumeFileId,
+    profile?.profilePhotoFileId,
+    ...(profile?.videos || []).map((video) => video.fileId),
+    ...files.map((file) => file.fileId),
+  ].filter(Boolean);
+  const results = await Promise.allSettled(fileIds.map((fileId) => deleteImageKitFile(fileId)));
+  const failed = results.filter((result) => result.status === 'rejected').length;
+  if (failed) console.warn('[account-delete] some files could not be deleted', { userId, failed });
+
+  await Promise.all([
+    Resume.deleteOne({ candidateUserId: userId }).exec(),
+    CandidateProfile.deleteOne({ userId }).exec(),
+    CandidateFile.deleteMany({ candidateUserId: userId }).exec(),
+    Application.updateMany(
+      { candidateId: userId },
+      {
+        $set: {
+          fullName: DELETED_USER_NAME,
+          email: '',
+          phone: '',
+          profilePhotoUrl: '',
+          linkedinUrl: '',
+          portfolioUrl: '',
+          resumePath: '',
+        },
+        $unset: { resumeData: '' },
+      },
+    ).exec(),
+    Conversation.updateMany(
+      { candidateId: userId },
+      { $set: { candidateName: DELETED_USER_NAME, candidateSnapshot: { fullName: DELETED_USER_NAME } } },
+    ).exec(),
+  ]);
+  await deleteCandidateFromSolr(userId);
+
+  // Anonymise last, so a failure above can be retried with the same password.
+  const now = new Date();
+  await User.updateOne(
+    { _id: userId },
+    {
+      $set: {
+        email: deletedEmailFor(userId),
+        passwordHash: await hashPassword(crypto.randomBytes(32).toString('hex')),
+        // Invalidates every access token issued before now (see requireAuth).
+        passwordChangedAt: now,
+        deletedAt: now,
+      },
+      $unset: {
+        mobile: '',
+        authProviderId: '',
+        refreshTokenHash: '',
+        refreshTokenJti: '',
+        refreshTokenExpiresAt: '',
+        resetToken: '',
+        resetTokenExpire: '',
+      },
+    },
+  ).exec();
+
+  res.json({ success: true });
+});

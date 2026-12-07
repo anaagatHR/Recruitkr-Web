@@ -11,6 +11,7 @@ import {
 } from '../controllers/candidateFiles.controller.js';
 import {
   deleteCandidateVideo,
+  deleteMyAccount,
   deleteClientProfileImage,
   getCandidateProfile,
   getCandidateProfileCompletion,
@@ -31,6 +32,8 @@ import { updateCandidateProfileSchema } from '../schemas/user.schema.js';
 const router = Router();
 
 router.get('/me', requireAuth, getMe);
+// In-app account deletion (candidates; required by Google Play).
+router.delete('/me', requireAuth, requireRole('candidate'), deleteMyAccount);
 router.get('/candidate/me', requireAuth, requireRole('candidate'), getCandidateProfile);
 router.get(
   '/candidate/profile-completion',

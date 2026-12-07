@@ -245,10 +245,19 @@ const ensureProfileForUser = async (user) => {
   }
 };
 
+// The shared team-chat account and deleted (anonymised) accounts never sign in.
+export const isSignInBlocked = (user) => Boolean(user && (user.isTeamAccount || user.deletedAt));
+
 const upsertGoogleUser = async ({ email, googleId, role }) => {
   let user = await User.findOne({ email })
     .select('+passwordHash +refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt +authProvider +authProviderId')
     .exec();
+
+  if (isSignInBlocked(user)) {
+    const error = new ApiError(StatusCodes.UNAUTHORIZED, 'This account cannot sign in.');
+    error.oauthReason = 'failed';
+    throw error;
+  }
 
   if (user && user.role !== role) {
     const error = new ApiError(
@@ -422,7 +431,7 @@ export const login = asyncHandler(async (req, res) => {
     .select('+passwordHash +refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt +authProvider')
     .exec();
 
-  if (!user) {
+  if (!user || isSignInBlocked(user)) {
     throw new ApiError(
       StatusCodes.UNAUTHORIZED,
       'This account is not registered. Please sign up first.',
@@ -776,7 +785,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     .select('+resetToken +resetTokenExpire')
     .exec();
 
-  if (user) {
+  if (user && !isSignInBlocked(user)) {
     // Generate a cryptographically strong token for the reset link and hash it before saving.
     const rawToken = crypto.randomBytes(32).toString('hex');
     user.resetToken = hashToken(rawToken);
