@@ -22,6 +22,17 @@ export default {
         sans: ["var(--font-body)", "system-ui", "-apple-system", "BlinkMacSystemFont", "\"Segoe UI\"", "sans-serif"],
       },
       colors: {
+        rk: {
+          canvas: "var(--rk-canvas)",
+          surface: "var(--rk-surface)",
+          ink: "var(--rk-ink)",
+          muted: "var(--rk-muted)",
+          brand: "var(--rk-brand)",
+          "brand-tint": "var(--rk-brand-tint)",
+          accent: "var(--rk-accent)",
+          "accent-bright": "var(--rk-accent-bright)",
+          spark: "var(--rk-spark)",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

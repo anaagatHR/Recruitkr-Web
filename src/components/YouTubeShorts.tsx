@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play, X, Youtube } from "lucide-react";
 import { fetchShorts } from "@/lib/videos";
 
+/** Video titles carry #hashtags and emoji; alt text gets the words only. */
+export const cleanTitle = (title?: string) =>
+  (title ?? "").replace(/#[\p{L}\p{N}_]+/gu, "").replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").replace(/[\s|,.-]+$/, "").trim();
+
 export type Short = {
   id: string;
   title?: string;
@@ -196,7 +200,7 @@ const ShortCard = ({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`https://i.ytimg.com/vi/${short.id}/hqdefault.jpg`}
-            alt={short.title || "Candidate Short"}
+            alt={`Testimonial: ${cleanTitle(short.title) || "RecruitKr candidate story"}`}
             loading="lazy"
             className="h-full w-full object-cover"
           />
@@ -350,7 +354,7 @@ export default function YouTubeShorts({
   return (
     <section className="overflow-hidden py-14 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF0000] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-white shadow-sm">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CC0000] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-white shadow-sm">
           <Youtube size={14} /> {eyebrow}
         </span>
         <h2 className="text-gradient-teal mt-5 font-heading text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">

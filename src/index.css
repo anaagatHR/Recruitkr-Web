@@ -4,6 +4,19 @@
 
 @layer base {
   :root {
+    /* 60/30/10 brand tokens (homepage hero redesign). Hex on purpose: the
+       contrast test (src/lib/__tests__/brandContrast.test.ts) reads these
+       lines, so every pair it checks is the value the page actually uses. */
+    --rk-canvas: #FAF8F3;        /* 60: page canvas */
+    --rk-surface: #FFFFFF;       /* 60: cards, inputs */
+    --rk-ink: #14213D;           /* 60: text */
+    --rk-muted: #475569;         /* 60: secondary text */
+    --rk-brand: #1D4E89;         /* 30: trust: nav, stats, links */
+    --rk-brand-tint: #E8EFF8;    /* 30: chips, soft fills */
+    --rk-accent: #15803D;        /* 10: primary CTA (white text), focus ring */
+    --rk-accent-bright: #22C55E; /* 10: live dot, underline marker; never text on light */
+    --rk-spark: #F59E0B;         /* "New" micro-badges only */
+
     --brand-gradient: linear-gradient(90deg, rgba(36, 70, 121, 1) 0%, rgba(105, 164, 79, 1) 100%);
     --background: 0 0% 100%;
     --foreground: 216 34% 16%;
@@ -678,6 +691,12 @@
   );
   background-size: 300% 300%;
   animation: drift 16s ease infinite;
+}
+
+/* Hero glass cards: a 5px bob, CSS only. Tailwind's motion-reduce:animate-none turns it off. */
+@keyframes rk-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
 }
 
 @keyframes pop-in {

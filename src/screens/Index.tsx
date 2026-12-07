@@ -5,9 +5,9 @@ import { Fragment, type ReactNode } from "react";
 import Navbar from "@/components/Navbar";
 import { useSiteContent } from "@/components/site/SiteContentProvider";
 import { HOME_SECTION_IDS } from "../../backend/src/shared/siteContentSchema.js";
-import HeroSection from "@/components/HeroSection";
 import Footer from "@/components/Footer";
 import FeaturedJobsSection from "@/components/FeaturedJobsSection";
+import type { Job } from "@/lib/jobs";
 
 /**
  * Below-the-fold sections are code-split. Everything on the home page used to
@@ -61,8 +61,8 @@ function SectionSkeleton({ className }: { className: string }) {
  * (rendered nothing until reviews exist).
  */
 // Site Studio key `home.sections` can reorder or hide what follows the hero.
-const SECTIONS: Record<string, () => ReactNode> = {
-  "latest-jobs": () => <FeaturedJobsSection variant="latest" />,
+const SECTIONS: Record<string, (latestJobs?: Job[]) => ReactNode> = {
+  "latest-jobs": (latestJobs) => <FeaturedJobsSection variant="latest" initialJobs={latestJobs} />,
   "job-showcase": () => <JobShowcase />,
   "why-us": () => <HomeWhyUs />,
   placement: () => <Placement />,
@@ -83,15 +83,20 @@ function sectionOrder(order: { id?: string; visible?: boolean }[]): string[] {
   return [...shown, ...HOME_SECTION_IDS.filter((id) => !seen.has(id))];
 }
 
-const Index = () => {
+/**
+ * `hero` is the server-rendered HeroSection, handed in by app/page.tsx (a
+ * Server Component can't be imported into this client screen, only passed in).
+ * `latestJobs` is the server-fetched board, so "just posted" is in the HTML.
+ */
+const Index = ({ hero, latestJobs }: { hero: ReactNode; latestJobs?: Job[] }) => {
   const { order } = useSiteContent("home.sections", SECTION_DEFAULTS);
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
       <main id="main">
-        <HeroSection />
+        {hero}
         {sectionOrder(order).map((id) => (
-          <Fragment key={id}>{SECTIONS[id]()}</Fragment>
+          <Fragment key={id}>{SECTIONS[id](latestJobs)}</Fragment>
         ))}
       </main>
       <Footer />

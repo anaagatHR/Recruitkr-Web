@@ -7,6 +7,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import JobCard from "@/components/job/JobCard";
 import FomoTicker from "@/components/job/FomoTicker";
+import { CITIES, matchCity } from "@/lib/locations";
 import { fetchJobsPage, JOB_TYPES, JOBS_PAGE_SIZE as PAGE_SIZE, parseFilterList, pluralize, WORK_MODES, type Job } from "@/lib/jobs";
 
 export default function JobsScreen({
@@ -117,6 +118,8 @@ export default function JobsScreen({
     setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
   const filtered = useMemo(() => {
+    // A known city name (the hero sends "Jaipur") filters like its landing page: Jaipur jobs store a neighbourhood, not the city.
+    const city = CITIES.find((c) => c.name.toLowerCase() === location.trim().toLowerCase());
     let result = jobs.filter((job) => {
       const q = query.trim().toLowerCase();
       const matchesQuery =
@@ -124,7 +127,7 @@ export default function JobsScreen({
         job.title.toLowerCase().includes(q) ||
         (job.company ?? "").toLowerCase().includes(q) ||
         (job.skills?.some((s) => s.toLowerCase().includes(q)) ?? false);
-      const matchesLocation = !location.trim() || job.location.toLowerCase().includes(location.trim().toLowerCase());
+      const matchesLocation = !location.trim() || (city ? matchCity([job], city).length > 0 : job.location.toLowerCase().includes(location.trim().toLowerCase()));
       const matchesType = activeTypes.length === 0 || activeTypes.includes(job.type);
       const matchesMode = activeModes.length === 0 || activeModes.includes(job.workMode);
       return matchesQuery && matchesLocation && matchesType && matchesMode;

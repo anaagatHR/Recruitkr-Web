@@ -69,7 +69,7 @@ const userWith = (user) => {
 describe('content registry', () => {
   it('rejects unknown keys and unknown fields', () => {
     assert.equal(schema.validateContent('page.secret', {}).ok, false);
-    const r = schema.validateContent('home.hero', { headlineEnd: 'Hi', script: 'alert(1)' });
+    const r = schema.validateContent('home.hero', { headline: 'Hi', script: 'alert(1)' });
     assert.equal(r.ok, false);
     assert.match(r.errors.join(), /script is not an editable field/);
   });
@@ -78,7 +78,7 @@ describe('content registry', () => {
     assert.equal(schema.validateContent('theme', { primary: 'red' }).ok, false);
     assert.equal(schema.validateContent('theme', { fontBody: 'Comic Sans MS' }).ok, false);
     assert.equal(schema.validateContent('theme', { radius: 9 }).ok, false);
-    assert.equal(schema.validateContent('home.hero', { headlineEnd: 'x'.repeat(61) }).ok, false);
+    assert.equal(schema.validateContent('home.hero', { headline: 'x'.repeat(81) }).ok, false);
     assert.equal(
       schema.validateContent('footer', {
         social: [{ network: 'linkedin', href: 'javascript:alert(1)' }],
@@ -107,8 +107,8 @@ describe('content registry', () => {
 
   it('lenient cleaning keeps the good parts for the website', () => {
     assert.deepEqual(
-      schema.cleanContent('home.hero', { headlineEnd: 'Free.', helper: 42, junk: 1 }),
-      { headlineEnd: 'Free.' },
+      schema.cleanContent('home.hero', { headline: 'Free.', helper: 42, junk: 1 }),
+      { headline: 'Free.' },
     );
     assert.deepEqual(schema.cleanContent('home.hero', 'not an object'), {});
   });
@@ -153,7 +153,7 @@ describe('studio routes are admin-only', () => {
       userWith({ id: '64b000000000000000000001', role: 'candidate', passwordChangedAt: null });
     SiteContent.find = () =>
       chain([
-        { key: 'home.hero', published: { headlineEnd: 'Free.', junk: 1 } },
+        { key: 'home.hero', published: { headline: 'Free.', junk: 1 } },
         { key: 'gone', published: {} },
       ]);
   });
@@ -200,7 +200,7 @@ describe('studio routes are admin-only', () => {
     const res = await fetch(`${base}/site-content/published`);
     assert.equal(res.status, 200);
     assert.match(res.headers.get('cache-control'), /s-maxage=300/);
-    assert.deepEqual((await res.json()).data, { 'home.hero': { headlineEnd: 'Free.' } });
+    assert.deepEqual((await res.json()).data, { 'home.hero': { headline: 'Free.' } });
   });
 
   it('only shows drafts to a valid, unexpired preview token', async () => {
@@ -285,7 +285,7 @@ describe('publish and rollback', () => {
   it('every publish is a revision, and rollback brings an old one back', async () => {
     await call(content.saveDraft, {
       params: { key: 'home.hero' },
-      body: { value: { headlineEnd: 'First.' } },
+      body: { value: { headline: 'First.' } },
     });
     assert.equal(docs.get('home.hero').published, null, 'saving a draft does not publish it');
     const p1 = await call(content.publishKey, { params: { key: 'home.hero' } });
@@ -293,10 +293,10 @@ describe('publish and rollback', () => {
 
     await call(content.saveDraft, {
       params: { key: 'home.hero' },
-      body: { value: { headlineEnd: 'Second.' } },
+      body: { value: { headline: 'Second.' } },
     });
     await call(content.publishKey, { params: { key: 'home.hero' } });
-    assert.deepEqual(docs.get('home.hero').published, { headlineEnd: 'Second.' });
+    assert.deepEqual(docs.get('home.hero').published, { headline: 'Second.' });
     assert.equal(revisions.length, 2);
 
     const first = revisions.find((r) => r.version === 1);
@@ -304,7 +304,7 @@ describe('publish and rollback', () => {
       params: { key: 'home.hero', revisionId: first._id },
     });
     assert.equal(rb.body.data.restored, 1);
-    assert.deepEqual(docs.get('home.hero').published, { headlineEnd: 'First.' });
+    assert.deepEqual(docs.get('home.hero').published, { headline: 'First.' });
     assert.equal(revisions.length, 3, 'a rollback is itself a new revision');
     assert.equal(revisions[2].note, 'Restored version 1');
     assert.equal(revisions[2].publishedBy, 'admin@test.local');

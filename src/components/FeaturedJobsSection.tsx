@@ -64,11 +64,14 @@ const COPY: Record<
   },
 };
 
-export default function FeaturedJobsSection({ variant = "featured" }: { variant?: Variant }) {
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [loading, setLoading] = useState(true);
+/** `initialJobs`: the board fetched on the server; when given, the strip renders in the HTML and never fetches. */
+export default function FeaturedJobsSection({ variant = "featured", initialJobs }: { variant?: Variant; initialJobs?: Job[] }) {
+  const pick = (all: Job[]) => (variant === "latest" ? latestPicks(all) : featuredPicks(all));
+  const [jobs, setJobs] = useState<Job[]>(() => (initialJobs ? pick(initialJobs) : []));
+  const [loading, setLoading] = useState(!initialJobs);
 
   useEffect(() => {
+    if (initialJobs) return;
     let active = true;
     fetchJobs()
       .then(({ jobs: allJobs }) => {
@@ -81,7 +84,7 @@ export default function FeaturedJobsSection({ variant = "featured" }: { variant?
     return () => {
       active = false;
     };
-  }, [variant]);
+  }, [variant, initialJobs]);
 
   const copy = COPY[variant];
 
@@ -97,7 +100,7 @@ export default function FeaturedJobsSection({ variant = "featured" }: { variant?
     <section id={copy.id} className="border-y border-slate-100 bg-slate-50 py-14 sm:py-20">
       <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#e59f56]/25 bg-[#e59f56]/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#c07c33] sm:tracking-[0.22em]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#e59f56]/25 bg-[#e59f56]/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8a5216] sm:tracking-[0.22em]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#e59f56]" />
             {copy.eyebrow}
           </span>

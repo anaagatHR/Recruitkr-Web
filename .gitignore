@@ -43,3 +43,7 @@ Claude outputs/
 
 # Local MCP connections (contain per-user secrets, e.g. the Framer MCP URL)
 .mcp.json
+
+# Local browser screenshots / Lighthouse CI reports
+.playwright-mcp/
+.lighthouseci/

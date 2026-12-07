@@ -14,8 +14,8 @@ type Stat = { value: number; suffix: string; label: string; color: string; icon:
 
 const stats: Stat[] = [
   { value: 100, suffix: "+", label: "Candidates Placed", color: "#264a7f", icon: Users },
-  { value: 50, suffix: "", label: "Hiring Companies", color: "#69a44f", icon: Building2 },
-  { value: 200, suffix: "+", label: "Interns Trained", color: "#e59f56", icon: GraduationCap },
+  { value: 50, suffix: "", label: "Hiring Companies", color: "#15803d", icon: Building2 },
+  { value: 200, suffix: "+", label: "Interns Trained", color: "#b45309", icon: GraduationCap },
   { value: 100, suffix: "%", label: "Placement Satisfaction", color: "#264a7f", icon: Smile },
 ];
 
@@ -89,7 +89,7 @@ function Placement() {
         {/* Same eyebrow → heading → subtitle header as the other sections, so
             the page reads as one system rather than four different designs. */}
         <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-14">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#e59f56]/25 bg-[#e59f56]/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#c07c33]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#e59f56]/25 bg-[#e59f56]/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8a5216]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#e59f56]" />
             By the numbers
           </span>
