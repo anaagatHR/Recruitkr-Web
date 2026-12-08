@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 
 import { getContent, hexToHslTriplet, themeCss, themeFontsHref } from "../siteContentCore";
 
-const DEFAULTS = { headlineEnd: "that’s verified & free.", roles: [{ name: "Sales" }] };
+const DEFAULTS = { headline: "Verified jobs, free.", roles: [{ name: "Sales" }] };
 
 describe("getContent", () => {
   it("returns the defaults when nothing is published or the API is down ({})", () => {
@@ -17,8 +17,8 @@ describe("getContent", () => {
   });
 
   it("lays valid published fields over the defaults and drops invalid ones", () => {
-    const out = getContent({ "home.hero": { headlineEnd: "Free, always.", helper: 7, evil: "<script>" } }, "home.hero", DEFAULTS);
-    assert.deepEqual(out, { headlineEnd: "Free, always.", roles: [{ name: "Sales" }] });
+    const out = getContent({ "home.hero": { headline: "Free, always.", helper: 7, evil: "<script>" } }, "home.hero", DEFAULTS);
+    assert.deepEqual(out, { headline: "Free, always.", roles: [{ name: "Sales" }] });
   });
 
   it("keeps the default list when a published list is empty or all invalid", () => {

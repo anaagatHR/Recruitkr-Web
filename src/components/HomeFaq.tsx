@@ -73,7 +73,7 @@ export default function HomeFaq() {
     <section className="border-t border-slate-100 bg-white py-14 sm:py-20">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal as="div" className="mx-auto mb-8 max-w-2xl text-center sm:mb-12">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#e59f56]/25 bg-[#e59f56]/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#c07c33]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#e59f56]/25 bg-[#e59f56]/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8a5216]">
             <HelpCircle size={13} />
             Questions
           </span>
@@ -107,7 +107,7 @@ export default function HomeFaq() {
         <div className="mt-8 flex justify-center sm:mt-10">
           <Link
             to="/faqs"
-            className="group inline-flex min-h-[48px] items-center gap-2 rounded-full border border-slate-300 bg-white px-7 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#e59f56] hover:text-[#c07c33]"
+            className="group inline-flex min-h-[48px] items-center gap-2 rounded-full border border-slate-300 bg-white px-7 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#e59f56] hover:text-[#8a5216]"
           >
             Read all FAQs
             <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />

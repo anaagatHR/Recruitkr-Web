@@ -1,324 +1,138 @@
-"use client";
 import Image from "next/image";
-import { ArrowRight, ChevronDown } from "lucide-react";
-import { useReducedMotion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "@/compat/router";
-import { useSiteContent } from "@/components/site/SiteContentProvider";
-import { editable } from "@/lib/siteContentCore";
-import { displayCompany, fetchJobs, homepageEligible, jobPath, type Job } from "@/lib/jobs";
-import { formatCount, useSiteStats } from "@/lib/stats";
+import Link from "next/link";
+import { ArrowRight, ShieldCheck } from "lucide-react";
+import HeroCopy from "@/components/HeroCopy";
+import { CONFIDENTIAL_EMPLOYER, displayCompany, type Job } from "@/lib/jobs";
+import { type SiteStats } from "@/lib/siteStats";
+import { whatsappLink } from "@/lib/whatsapp";
 
 /**
- * The hero is one sentence the visitor finishes: "Find me a [role] job in
- * [city]". The green words are real <select>s, so a candidate who would never
- * type a search can still pick a role and a city with two taps; until they
- * touch one, the blanks cycle through examples (and the inline photo swaps
- * with them) so the page reads as alive rather than as a form.
- *
- * Replaces the full-bleed photo slider + centred copy + stat tiles, which the
- * brief called out as the generic pattern.
+ * Homepage hero: a Server Component. Counts and the "new today" figure come
+ * from the API on the server (page.tsx, ISR), so the first HTML already says
+ * what's live; no "Fetching today's openings…". Motion is a CSS bob on the
+ * glass cards only: no timers, no image swapping, off under reduced motion.
  */
 
-// Entry-level roles the board actually carries most of; tweak freely.
-const ROLES = [
-  "Sales",
-  "Telecaller",
-  "Accountant",
-  "Receptionist",
-  "Data entry",
-  "Teacher",
-  "Driver",
-  "Marketing",
-  "HR",
-  "Delivery",
-];
+export const HERO_PHOTOS = {
+  team: {
+    src: "/images/hero/recruitkr-team-recruiters-jaipur.webp",
+    alt: "RecruitKr recruiters reviewing candidate profiles together at the Jaipur office",
+  },
+  handshake: {
+    src: "/images/hero/recruitkr-candidate-placement-handshake.webp",
+    alt: "RecruitKr recruiter congratulating a placed candidate with a handshake",
+  },
+  recruiter: {
+    src: "/images/hero/recruitkr-recruiter-video-interview.webp",
+    alt: "RecruitKr recruiter conducting a video interview with a candidate",
+  },
+} as const;
 
-// Used until live stats arrive, and to pad the list when they do.
-const FALLBACK_CITIES = ["Jaipur", "Jodhpur", "Udaipur", "Kota", "Ajmer", "Delhi NCR", "Remote"];
+const DAY_MS = 86_400_000;
+const glass = "rounded-2xl border border-white/70 bg-white/85 shadow-[0_8px_30px_rgb(20_33_61/0.12)] backdrop-blur-md";
+const float = "animate-[rk-float_6s_ease-in-out_infinite] motion-reduce:animate-none";
+const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-rk-accent focus-visible:ring-offset-2";
 
-const PHOTOS = [
-  { src: "/assets/hero-team-1.jpg", alt: "Hiring team shaking hands with a candidate" },
-  { src: "/assets/hero-team-2.jpg", alt: "Colleagues smiling together around a laptop" },
-  { src: "/assets/hero-team-3.jpg", alt: "Recruiter and candidate shaking hands after an interview" },
-  { src: "/assets/hero-team-4.jpg", alt: "Candidate signing an offer letter" },
-];
-
-// Site Studio key `home.hero`: today's copy is the default, published values replace it field by field.
-const HERO_DEFAULTS = {
-  badgeFree: "₹0 for job seekers",
-  headlineStart: "Find me a",
-  headlineMiddle: "job in",
-  headlineEnd: "that’s verified & free.",
-  helper: "Tap the green words to change them. Chat with the recruiter directly once you apply.",
-  buttonPrefix: "Show",
-  searchPlaceholder: "or type a skill, title or company",
-  roles: ROLES.map((name) => ({ name })),
-  photos: PHOTOS as { src: string; alt: string }[],
-};
-
-const CYCLE_MS = 2600;
-
-const jobsHref = (role: string, city: string) =>
-  `/jobs?search=${encodeURIComponent(role)}&location=${encodeURIComponent(city === "Remote" ? "" : city)}${
-    city === "Remote" ? "&mode=Remote" : ""
-  }`;
-
-/** An inline blank in the headline: the visible word is decorative, the
- *  native <select> stacked over it does the work (and opens the OS picker on
- *  phones, which beats any custom dropdown for a first-time user). */
-function Blank({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: string[];
-  onChange: (v: string) => void;
-}) {
-  return (
-    <span className="relative inline-flex items-baseline whitespace-nowrap rounded-[0.18em] align-baseline has-[:focus-visible]:ring-[0.06em] has-[:focus-visible]:ring-[#264a7f] has-[:focus-visible]:ring-offset-[0.06em]">
-      <span
-        aria-hidden
-        className="relative inline-flex items-baseline gap-[0.12em] rounded-[0.18em] bg-[#69a44f]/15 px-[0.14em] text-[#3f7a2a] underline decoration-[#69a44f] decoration-dotted decoration-[0.06em] underline-offset-[0.14em] transition-colors duration-300 group-hover/blank:bg-[#69a44f]/25"
-      >
-        {/* Keyed so each new word re-runs the rise-in; one element at a time,
-            so no ghost of the old word. */}
-        <span key={value} className="inline-block animate-[word-in_0.4s_cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none">
-          {value}
-        </span>
-        <ChevronDown className="h-[0.45em] w-[0.45em] self-center text-[#69a44f]" strokeWidth={3} />
-      </span>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        // Chromium paints a select's text even at opacity 0 / transparent colour,
-        // so the text is pushed out of view with text-indent instead.
-        className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent opacity-0 -indent-[9999px] [&>option]:indent-0 [&>option]:text-base"
-      >
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
-    </span>
-  );
+/** "3 new jobs today", else "5 new this week", else the open count; null on an empty board. */
+function liveLabel(jobs: Job[]): string | null {
+  const age = (job: Job) => Date.now() - Date.parse(job.postedAt);
+  const today = jobs.filter((j) => age(j) < DAY_MS).length;
+  if (today) return `${today} new ${today === 1 ? "job" : "jobs"} today`;
+  const week = jobs.filter((j) => age(j) < 7 * DAY_MS).length;
+  if (week) return `${week} new this week`;
+  return jobs.length ? `${jobs.length} open ${jobs.length === 1 ? "role" : "roles"}` : null;
 }
 
-/** The photo stamp inside the sentence; crossfades with the blanks and
- *  stretches wide on hover so the picture can actually be seen. */
-function PhotoStamp({ index, photos }: { index: number; photos: { src: string; alt: string }[] }) {
-  return (
-    <span
-      className="relative inline-block h-[0.72em] w-[1.75em] cursor-pointer overflow-hidden rounded-full align-[-0.06em] shadow-md ring-2 ring-white transition-[width] duration-500 ease-out hover:w-[3.4em]"
-      {...editable("home.hero.photos")}
-    >
-      {photos.map((p, i) => (
-        <Image
-          key={p.src}
-          src={p.src}
-          alt={i === index ? p.alt : ""}
-          fill
-          sizes="320px"
-          quality={70}
-          priority={i === 0}
-          // Studio uploads can live on any https host; next/image only optimises known ones.
-          unoptimized={/^https?:/i.test(p.src)}
-          className={`object-cover object-center transition-opacity duration-700 ${i === index ? "opacity-100" : "opacity-0"}`}
-        />
-      ))}
-    </span>
-  );
-}
-
-/** A dark band of real, open listings sliding along the hero's bottom edge. */
-function LiveJobsTicker() {
-  const [jobs, setJobs] = useState<Job[]>([]);
-
-  useEffect(() => {
-    let active = true;
-    fetchJobs().then(({ jobs }) => {
-      if (active) setJobs(jobs.filter(homepageEligible).slice(0, 14));
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const items = jobs.length ? [...jobs, ...jobs] : [];
+export default function HeroSection({ stats, jobs }: { stats: SiteStats | null; jobs: Job[] }) {
+  const live = liveLabel(jobs);
+  const companies = Array.from(new Set(jobs.map(displayCompany))).filter((c) => c !== CONFIDENTIAL_EMPLOYER);
 
   return (
-    <div className="relative z-10 flex h-14 items-center overflow-hidden bg-[#1c3357] text-sm text-white">
-      <span className="z-10 flex h-full shrink-0 items-center gap-2 bg-[#1c3357] pl-4 pr-5 font-semibold sm:pl-6 lg:pl-8">
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#9bd47f] opacity-75" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-[#9bd47f]" />
-        </span>
-        Live
-      </span>
-      {items.length ? (
-        <ul className="flex w-max animate-[marquee_45s_linear_infinite] items-center gap-10 pr-10 hover:[animation-play-state:paused] motion-reduce:animate-none">
-          {items.map((job, i) => (
-            <li key={`${job.id}-${i}`} aria-hidden={i >= jobs.length}>
-              <Link
-                to={jobPath(job)}
-                className="group/item inline-flex items-center gap-2 whitespace-nowrap rounded-full py-1 transition-colors hover:text-[#9bd47f]"
-              >
-                <span className="font-semibold">{job.title}</span>
-                <span className="text-white/60">·</span>
-                <span className="text-white/80">{displayCompany(job)}</span>
-                <span className="text-white/60">·</span>
-                <span className="text-white/80">{job.location}</span>
-                <ArrowRight size={14} className="-translate-x-1 opacity-0 transition-all group-hover/item:translate-x-0 group-hover/item:opacity-100" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <span className="text-white/60">Fetching today&rsquo;s openings…</span>
-      )}
-    </div>
-  );
-}
-
-const HeroSection = () => {
-  const navigate = useNavigate();
-  const reduceMotion = useReducedMotion();
-  const { stats, loading } = useSiteStats();
-  const hero = useSiteContent("home.hero", HERO_DEFAULTS);
-  const roles = useMemo(() => {
-    const names = hero.roles.map((r) => r.name).filter((n): n is string => Boolean(n));
-    return names.length ? names : ROLES;
-  }, [hero.roles]);
-  const photos = hero.photos.filter((p) => p.src).length ? hero.photos.filter((p) => p.src) : PHOTOS;
-
-  const [roleState, setRole] = useState(ROLES[0]);
-  // A Studio edit can remove the role on screen; fall back to the first one.
-  const role = roles.includes(roleState) ? roleState : roles[0];
-  const [city, setCity] = useState(FALLBACK_CITIES[0]);
-  const [photo, setPhoto] = useState(0);
-  const [touched, setTouched] = useState(false);
-  const [keyword, setKeyword] = useState("");
-
-  // Cities come from where the live jobs actually are, so the examples we
-  // cycle through are ones a click will find something under.
-  const cities = useMemo(() => {
-    const live = Object.entries(stats?.byLocation ?? {})
-      .sort((a, b) => b[1] - a[1])
-      .map(([name]) => name);
-    const list = Array.from(new Set([...live, ...FALLBACK_CITIES])).slice(0, 9);
-    if (!list.includes(city)) list.unshift(city);
-    return list;
-  }, [stats, city]);
-
-  useEffect(() => {
-    if (touched || reduceMotion) return;
-    const id = window.setInterval(() => {
-      setRole((r) => roles[(roles.indexOf(r) + 1) % roles.length]);
-      setCity((c) => {
-        const i = cities.indexOf(c);
-        return cities[(i + 1) % cities.length];
-      });
-      setPhoto((p) => (p + 1) % photos.length);
-    }, CYCLE_MS);
-    return () => window.clearInterval(id);
-  }, [touched, reduceMotion, cities, roles, photos.length]);
-
-  const pick = (set: (v: string) => void) => (v: string) => {
-    setTouched(true);
-    set(v);
-  };
-
-  const searchKeyword = () => {
-    const q = keyword.trim();
-    navigate(q ? `/jobs?search=${encodeURIComponent(q)}` : "/jobs");
-  };
-
-  const openings = stats && stats.activeJobs > 0 ? `${formatCount(stats.activeJobs)} verified openings` : loading ? "Verified openings" : "Openings updated daily";
-  const companies = stats && stats.companies > 0 ? `${formatCount(stats.companies)} hiring companies` : "Verified employers only";
-
-  return (
-    <section className="relative isolate overflow-hidden border-b border-slate-200 bg-[#f6f2ea] pt-24 sm:pt-32">
-      {/* Faint ruled lines, like the notebook a job hunt gets planned in. */}
+    <section aria-labelledby="hero-heading" className="relative isolate overflow-hidden bg-rk-canvas pt-24 sm:pt-28">
+      {/* Dotted grid texture, CSS only. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 opacity-60 [background-image:repeating-linear-gradient(to_bottom,transparent_0,transparent_47px,rgba(28,51,87,0.07)_47px,rgba(28,51,87,0.07)_48px)]"
+        className="pointer-events-none absolute inset-0 -z-10 opacity-70 [background-image:radial-gradient(rgb(29_78_137/0.13)_1px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
       />
 
-      <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#264a7f] sm:text-sm">
-          <span>{openings}</span>
-          <span aria-hidden className="text-[#e59f56]">
-            ✦
-          </span>
-          <span>{companies}</span>
-          <span aria-hidden className="text-[#e59f56]">
-            ✦
-          </span>
-          <span {...editable("home.hero.badgeFree")}>{hero.badgeFree}</span>
-        </p>
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 pb-14 sm:px-6 lg:grid-cols-[55fr_45fr] lg:items-center lg:gap-14 lg:px-8 lg:pb-20">
+        <HeroCopy openings={stats?.activeJobs ?? jobs.length} companies={stats?.companies ?? companies.length} />
 
-        <h1 className="group/blank mt-6 max-w-6xl font-heading text-[clamp(2.3rem,8.2vw,6rem)] font-extrabold leading-[1.08] tracking-tight text-[#1c3357] sm:mt-8">
-          <span {...editable("home.hero.headlineStart")}>{hero.headlineStart}</span>{" "}
-          <span {...editable("home.hero.roles")}>
-            <Blank label="Job role" value={role} options={roles} onChange={pick(setRole)} />
-          </span>{" "}
-          <span {...editable("home.hero.headlineMiddle")}>{hero.headlineMiddle}</span>{" "}
-          <Blank label="City" value={city} options={cities} onChange={pick(setCity)} />{" "}
-          <PhotoStamp index={photo % photos.length} photos={photos} />{" "}
-          <span className="text-[#69a44f]" {...editable("home.hero.headlineEnd")}>
-            {hero.headlineEnd}
-          </span>
-        </h1>
-
-        <p className="mt-4 text-sm text-slate-600 sm:text-base" {...editable("home.hero.helper")}>
-          {hero.helper}
-        </p>
-
-        <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
-          <Link
-            to={jobsHref(role, city)}
-            className="sheen group inline-flex items-center justify-center gap-3 rounded-full bg-[#1c3357] px-7 py-4 text-base font-semibold text-white shadow-lg shadow-[#1c3357]/20 transition-transform duration-300 hover:-translate-y-1 sm:text-lg"
-          >
-            {/* One element, like the original text node: the link is a flex row with a gap. */}
-            <span {...editable("home.hero.buttonPrefix")}>
-              {hero.buttonPrefix} {role} jobs in {city}
-            </span>
-            <ArrowRight size={20} className="transition-transform duration-300 group-hover:translate-x-1" />
-          </Link>
-
-          <div className="flex min-w-0 flex-1 items-center gap-3 border-b-2 border-slate-300 pb-2 focus-within:border-[#264a7f] sm:max-w-sm">
-            {/* 16px floor so iOS Safari doesn't zoom on focus. */}
-            <input
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && searchKeyword()}
-              placeholder={hero.searchPlaceholder}
-              {...editable("home.hero.searchPlaceholder")}
-              enterKeyHint="search"
-              autoComplete="off"
-              aria-label="Search jobs by skill, title or company"
-              className="w-full min-w-0 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-500"
+        <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-rk-brand-tint shadow-[0_8px_30px_rgb(20_33_61/0.08)] lg:aspect-[6/5]">
+            <Image
+              src={HERO_PHOTOS.team.src}
+              alt={HERO_PHOTOS.team.alt}
+              fill
+              priority
+              fetchPriority="high"
+              sizes="(min-width:1024px) 45vw, 100vw"
+              quality={72}
+              className="object-cover object-[58%_35%]"
             />
-            <button
-              type="button"
-              onClick={searchKeyword}
-              aria-label="Search"
-              className="shrink-0 rounded-full p-1 text-[#264a7f] transition-transform hover:translate-x-1"
-            >
-              <ArrowRight size={20} />
-            </button>
           </div>
+
+          {live && (
+            <Link
+              href="/jobs"
+              className={`${glass} ${float} ${focusRing} absolute bottom-4 left-4 inline-flex min-h-[44px] items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-rk-ink lg:-left-8 lg:bottom-auto lg:top-8`}
+            >
+              <span aria-hidden className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rk-accent-bright opacity-75 motion-reduce:animate-none" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rk-accent-bright" />
+              </span>
+              <span>
+                Live <span aria-hidden>—</span> {live}
+              </span>
+            </Link>
+          )}
+
+          <div className={`${glass} ${float} absolute -bottom-6 right-4 hidden max-w-[17rem] items-center gap-3 p-3 pr-4 [animation-delay:-3s] sm:flex lg:-right-4`}>
+            <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-white">
+              <Image src={HERO_PHOTOS.handshake.src} alt={HERO_PHOTOS.handshake.alt} fill sizes="48px" className="object-cover object-[48%_40%]" />
+            </span>
+            <span className="text-sm leading-snug">
+              <span className="flex items-center gap-1 font-semibold text-rk-ink">
+                <ShieldCheck aria-hidden size={15} className="text-rk-accent" />
+                Verified employers only
+              </span>
+              <span className="text-rk-muted">Every job is checked by our recruiters</span>
+            </span>
+          </div>
+
+          <a
+            href={whatsappLink("Hi RecruitKr, I'd like to talk to a recruiter about jobs.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${glass} ${focusRing} group absolute -bottom-8 -left-8 hidden items-center gap-3 rounded-full p-1.5 pr-5 xl:flex`}
+          >
+            <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full ring-2 ring-rk-accent-bright">
+              <Image src={HERO_PHOTOS.recruiter.src} alt="" fill sizes="56px" className="object-cover object-[50%_30%]" />
+            </span>
+            <span className="text-sm font-semibold text-rk-brand">
+              Talk to a recruiter
+              <ArrowRight aria-hidden size={15} className="ml-1 inline transition-transform group-hover:translate-x-1" />
+              <span className="sr-only"> on WhatsApp (opens in a new tab)</span>
+            </span>
+          </a>
         </div>
       </div>
 
-      <LiveJobsTicker />
+      {/* Hiring companies: names from live listings. Hidden below two, which reads as thin rather than proof. */}
+      {companies.length >= 2 && (
+        <div className="border-t border-rk-brand-tint bg-rk-surface">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 lg:px-8">
+            <h2 className="shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-rk-muted">Hiring now</h2>
+            <ul className="flex flex-wrap gap-2">
+              {companies.slice(0, 10).map((name) => (
+                <li key={name} className="rounded-full bg-rk-brand-tint px-3.5 py-1.5 text-sm font-semibold text-rk-brand">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </section>
   );
-};
-
-export default HeroSection;
+}

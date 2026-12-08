@@ -159,10 +159,42 @@ const organizationJsonLd = {
       // template URL was being crawled literally as /jobs?search={search_term_string}.
     },
     {
-      "@type": "Organization",
+      // EmploymentAgency is an Organization (via LocalBusiness). Only facts
+      // the site already publishes: Footer's office address, phone and socials.
+      // shortcut: no geo / openingHours / aggregateRating yet, add when the team confirms them.
+      "@type": "EmploymentAgency",
       name: SITE_NAME,
+      // Per the /faqs page: "RecruitKr is operated by Anaagat Humanpower Private Limited".
+      legalName: "Anaagat Humanpower Private Limited",
+      description:
+        "Recruitment agency in Jaipur, Rajasthan, connecting job seekers with verified jobs across India (free to apply) and providing recruitment, staffing and HR services to employers.",
+      areaServed: [
+        { "@type": "City", name: "Jaipur" },
+        { "@type": "State", name: "Rajasthan" },
+        { "@type": "Country", name: "India" },
+      ],
       url: SITE_URL,
       logo: `${SITE_URL}/favicon.png`,
+      image: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/images/hero/recruitkr-team-recruiters-jaipur.webp`,
+        width: 1600,
+        height: 900,
+        caption: "RecruitKr recruiters reviewing candidate profiles together at the Jaipur office",
+      },
+      telephone: "+91-96363-15150",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Bhamashah Techno Hub, Sansthan Path, Jhalana Gram, Malviya Nagar",
+        addressLocality: "Jaipur",
+        addressRegion: "Rajasthan",
+        postalCode: "302017",
+        addressCountry: "IN",
+      },
+      sameAs: [
+        "https://www.linkedin.com/company/recruitkr/",
+        "https://www.instagram.com/recruitkr_official",
+      ],
     },
   ],
 };

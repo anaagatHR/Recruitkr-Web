@@ -49,12 +49,12 @@ const AMBER = "#e59f56";
 // badge and the page it opened was the single most trust-damaging thing in the
 // site audit. The badge is simply omitted until the number is known.
 const jobProfiles: RatingCard[] = [
-  { title: "Corporate Jobs", subtitle: "Full-time office roles across sectors", icon: Building2, accent: NAVY, href: "/jobs?type=Full-time", image: "/assets/hero-team-1.jpg", count: (s) => countFor(s.byType, "full") },
-  { title: "Work From Home", subtitle: "Remote roles for flexible schedules", icon: Laptop, accent: GREEN, href: "/jobs?mode=Remote", image: "/assets/hero-team-2.jpg", count: (s) => countFor(s.byMode, "remote") },
-  { title: "Freelance / Contract", subtitle: "Project-based work for self-starters", icon: Rocket, accent: AMBER, href: "/jobs?type=Contract", image: "/assets/hero-team-3.jpg", count: (s) => countFor(s.byType, "contract", "freelance") },
-  { title: "Internship", subtitle: "Paid internships to kick-start your career", icon: GraduationCap, accent: NAVY, href: "/jobs?type=Internship", image: "/assets/hero-team-4.jpg", count: (s) => countFor(s.byType, "intern") },
+  { title: "Corporate Jobs", subtitle: "Full-time office roles across sectors", icon: Building2, accent: NAVY, href: "/jobs?type=Full-time", image: "/assets/hero-team-1.webp", count: (s) => countFor(s.byType, "full") },
+  { title: "Work From Home", subtitle: "Remote roles for flexible schedules", icon: Laptop, accent: GREEN, href: "/jobs?mode=Remote", image: "/assets/hero-team-2.webp", count: (s) => countFor(s.byMode, "remote") },
+  { title: "Freelance / Contract", subtitle: "Project-based work for self-starters", icon: Rocket, accent: AMBER, href: "/jobs?type=Contract", image: "/assets/hero-team-3.webp", count: (s) => countFor(s.byType, "contract", "freelance") },
+  { title: "Internship", subtitle: "Paid internships to kick-start your career", icon: GraduationCap, accent: NAVY, href: "/jobs?type=Internship", image: "/images/hero/recruitkr-internship-program.webp", count: (s) => countFor(s.byType, "intern") },
   { title: "Gig / Part-time", subtitle: "Short-term and side-hustle roles", icon: Clock, accent: GREEN, href: "/jobs?type=Part-time", image: "/assets/hero-bg.jpg", count: (s) => countFor(s.byType, "part") },
-  { title: "All openings", subtitle: "Every live role on the board", icon: Sparkles, accent: AMBER, href: "/jobs", image: "/assets/hero-team-2.jpg", count: (s) => s.activeJobs },
+  { title: "All openings", subtitle: "Every live role on the board", icon: Sparkles, accent: AMBER, href: "/jobs", image: "/assets/hero-team-2.webp", count: (s) => s.activeJobs },
 ];
 
 // `short` is the phone copy. The four stages have to fit one viewport there, so
@@ -118,7 +118,6 @@ function CategoryCard({ card }: { card: RatingCard }) {
   return (
     <Link
       to={card.href}
-      aria-label={card.jobCount ? `${card.title} — ${card.jobCount}` : card.title}
       style={{ "--accent": card.accent } as CSSProperties}
       className="group/card relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-300 hover:-translate-y-1.5 hover:border-[color:var(--accent)] hover:shadow-[0_20px_45px_-20px_var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] focus-visible:ring-offset-2 sm:rounded-3xl"
     >
@@ -169,10 +168,8 @@ function CategoryCard({ card }: { card: RatingCard }) {
         <p className="mb-4 mt-1.5 text-sm leading-6 text-slate-500">{card.subtitle}</p>
 
         {/* mt-auto keeps the footer rows aligned across cards when a subtitle wraps. */}
-        <span
-          className="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold"
-          style={{ color: card.accent }}
-        >
+        {/* Brand blue, not the card accent: green/amber text on white fails AA (2.2–3:1). */}
+        <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-rk-brand">
           Browse roles
           <ArrowRight size={15} className="transition-transform duration-200 group-hover/card:translate-x-1" />
         </span>

@@ -98,19 +98,12 @@ export const SITE_CONTENT_SCHEMA = {
     label: 'Home · Hero',
     group: 'Pages',
     fields: {
+      // The H1 is static on purpose (SEO): keep "Jaipur" / "jobs" in it.
       badgeFree: text('Badge: free for job seekers', 60),
-      headlineStart: text('Headline: before the role', 40),
-      headlineMiddle: text('Headline: between role and city', 40),
-      headlineEnd: text('Headline: ending (green)', 60),
-      helper: text('Line under the headline', 200),
-      buttonPrefix: text('Button word before the role ("Show")', 20),
-      searchPlaceholder: text('Search box placeholder', 60),
-      roles: list('Roles the headline cycles through', { name: text('Role', 30) }, 20),
-      photos: list(
-        'Photos in the headline',
-        { src: image('Photo'), alt: text('Describe the photo', 140) },
-        6,
-      ),
+      headline: text('Headline (the page H1)', 80),
+      headlineHighlight: text('Words in the headline to underline (must appear in it)', 40),
+      subhead: text('Line under the headline', 160),
+      roles: list('Roles in the search picker', { name: text('Role', 30) }, 20),
     },
   },
   'home.sections': {
