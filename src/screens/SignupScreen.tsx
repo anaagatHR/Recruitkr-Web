@@ -9,6 +9,7 @@ import AuthHero from "@/components/auth/AuthHero";
 import { apiPost } from "@/lib/api";
 import { safeRedirectPath } from "@/lib/url";
 import { setSession } from "@/lib/auth";
+import { fact } from "@/lib/trackRecord";
 
 type SignupRole = "candidate" | "client";
 
@@ -29,7 +30,7 @@ const copy: Record<
   }
 > = {
   candidate: {
-    badge: "🔥 12,000+ candidates hired this year",
+    badge: `🔥 ${fact("candidatesPlaced")} candidates placed`,
     heading: "Create your free account in seconds",
     sub: "Join thousands of job seekers landing roles at top-rated companies. No long forms — just the essentials.",
     formTitle: "Candidate sign up",
@@ -46,7 +47,7 @@ const copy: Record<
     altTo: "/signup/employer",
   },
   client: {
-    badge: "🚀 Hire from 50,000+ active candidates",
+    badge: `🚀 Trusted by ${fact("hiringCompanies")} hiring companies`,
     heading: "Start hiring in seconds",
     sub: "Post jobs and reach verified, job-ready candidates. Same quick sign up — just the essentials.",
     formTitle: "Employer sign up",

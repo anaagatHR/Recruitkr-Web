@@ -33,18 +33,23 @@ const glass = "rounded-2xl border border-white/70 bg-white/85 shadow-[0_8px_30px
 const float = "animate-[rk-float_6s_ease-in-out_infinite] motion-reduce:animate-none";
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-rk-accent focus-visible:ring-offset-2";
 
-/** "3 new jobs today", else "5 new this week", else the open count; null on an empty board. */
-function liveLabel(jobs: Job[]): string | null {
+/**
+ * "3 new jobs today", else "5 new this week", else the open count; null on an empty board.
+ * `open` is the board total: the jobs list is capped, so its length undercounts (it said
+ * "50 open roles" beside the eyebrow's "67 verified openings").
+ */
+function liveLabel(jobs: Job[], open: number): string | null {
   const age = (job: Job) => Date.now() - Date.parse(job.postedAt);
   const today = jobs.filter((j) => age(j) < DAY_MS).length;
   if (today) return `${today} new ${today === 1 ? "job" : "jobs"} today`;
   const week = jobs.filter((j) => age(j) < 7 * DAY_MS).length;
   if (week) return `${week} new this week`;
-  return jobs.length ? `${jobs.length} open ${jobs.length === 1 ? "role" : "roles"}` : null;
+  return open ? `${open} open ${open === 1 ? "role" : "roles"}` : null;
 }
 
 export default function HeroSection({ stats, jobs }: { stats: SiteStats | null; jobs: Job[] }) {
-  const live = liveLabel(jobs);
+  const openings = stats?.activeJobs || jobs.length;
+  const live = liveLabel(jobs, openings);
   const companies = Array.from(new Set(jobs.map(displayCompany))).filter((c) => c !== CONFIDENTIAL_EMPLOYER);
 
   return (
@@ -56,7 +61,7 @@ export default function HeroSection({ stats, jobs }: { stats: SiteStats | null; 
       />
 
       <div className="mx-auto grid max-w-7xl gap-12 px-4 pb-14 sm:px-6 lg:grid-cols-[55fr_45fr] lg:items-center lg:gap-14 lg:px-8 lg:pb-20">
-        <HeroCopy openings={stats?.activeJobs ?? jobs.length} companies={stats?.companies ?? companies.length} />
+        <HeroCopy openings={openings} />
 
         <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
           <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-rk-brand-tint shadow-[0_8px_30px_rgb(20_33_61/0.08)] lg:aspect-[6/5]">

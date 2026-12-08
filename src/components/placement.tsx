@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Users, Building2, GraduationCap, Smile, type LucideIcon } from "lucide-react";
+import { TRACK_RECORD } from "@/lib/trackRecord";
 
 /**
  * Each figure carries its own suffix, so "Placement Satisfaction" reads
@@ -13,10 +14,10 @@ import { Users, Building2, GraduationCap, Smile, type LucideIcon } from "lucide-
 type Stat = { value: number; suffix: string; label: string; color: string; icon: LucideIcon };
 
 const stats: Stat[] = [
-  { value: 100, suffix: "+", label: "Candidates Placed", color: "#264a7f", icon: Users },
-  { value: 50, suffix: "", label: "Hiring Companies", color: "#15803d", icon: Building2 },
-  { value: 200, suffix: "+", label: "Interns Trained", color: "#b45309", icon: GraduationCap },
-  { value: 100, suffix: "%", label: "Placement Satisfaction", color: "#264a7f", icon: Smile },
+  { ...TRACK_RECORD.candidatesPlaced, label: "Candidates Placed", color: "#264a7f", icon: Users },
+  { ...TRACK_RECORD.hiringCompanies, label: "Hiring Companies", color: "#15803d", icon: Building2 },
+  { ...TRACK_RECORD.internsTrained, label: "Interns Trained", color: "#b45309", icon: GraduationCap },
+  { ...TRACK_RECORD.placementSatisfaction, label: "Placement Satisfaction", color: "#264a7f", icon: Smile },
 ];
 
 /**

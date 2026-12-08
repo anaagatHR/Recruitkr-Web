@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, ChevronDown } from "lucide-react";
 import { useSiteContent } from "@/components/site/SiteContentProvider";
 import { editable } from "@/lib/siteContentCore";
 import { CITIES, cityPath } from "@/lib/locations";
+import { fact } from "@/lib/trackRecord";
 
 /**
  * The hero's words: eyebrow, the one static H1, subhead and the sentence
@@ -73,16 +74,17 @@ function SentenceSelect({ id, name, label, options, defaultValue }: { id: string
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-rk-accent focus-visible:ring-offset-2 focus-visible:ring-offset-rk-canvas";
 
-export default function HeroCopy({ openings, companies }: { openings: number; companies: number }) {
+export default function HeroCopy({ openings }: { openings: number }) {
   const hero = useSiteContent("home.hero", HERO_DEFAULTS);
   const roles = hero.roles.map((r) => r.name).filter((n): n is string => Boolean(n));
   const roleOptions = (roles.length ? roles : ROLES).map((r) => ({ value: r, label: r }));
   const cityOptions = [...SEARCH_CITIES.map((c) => ({ value: c.name, label: c.name })), { value: "", label: "anywhere in India" }];
 
-  // Real counts only; a figure that is 0 (or unknown) is left out rather than shown as "0".
+  // Live openings (left out when 0). Companies is the track-record figure, the same one
+  // "By the numbers" shows: the live employer count (17) contradicted it.
   const eyebrow = [
     openings > 0 && `${openings} verified ${openings === 1 ? "opening" : "openings"}`,
-    companies > 0 && `${companies} hiring ${companies === 1 ? "company" : "companies"}`,
+    `${fact("hiringCompanies")} hiring companies`,
   ].filter(Boolean) as string[];
 
   return (
@@ -155,7 +157,7 @@ export default function HeroCopy({ openings, companies }: { openings: number; co
         </Link>
         {/* Track-record figures, the same ones the "By the numbers" section shows. */}
         <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-rk-ink">
-          {["100+ candidates placed", "200+ interns trained"].map((item) => (
+          {[`${fact("candidatesPlaced")} candidates placed`, `${fact("internsTrained")} interns trained`].map((item) => (
             <li key={item} className="inline-flex items-center gap-1.5">
               <CheckCircle2 aria-hidden size={16} className="text-rk-accent" />
               {item}

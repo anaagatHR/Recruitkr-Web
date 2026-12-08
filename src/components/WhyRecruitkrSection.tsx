@@ -17,6 +17,7 @@ import {
   Smile,
 } from "lucide-react";
 import { Link } from "@/compat/router";
+import { fact } from "@/lib/trackRecord";
 
 // Brand palette (navy / green / amber) — keep accents on-brand across blocks.
 const NAVY = "#264a7f";
@@ -24,10 +25,10 @@ const GREEN = "#69a44f";
 const AMBER = "#e59f56";
 
 const stats = [
-  { icon: Briefcase, value: "10,000+", label: "Successful placements", color: NAVY },
-  { icon: Building2, value: "500+", label: "Hiring partners", color: GREEN },
+  { icon: Briefcase, value: fact("candidatesPlaced"), label: "Candidates placed", color: NAVY },
+  { icon: Building2, value: fact("hiringCompanies"), label: "Hiring companies", color: GREEN },
   { icon: Globe, value: "12+", label: "Industries served", color: AMBER },
-  { icon: Smile, value: "98%", label: "Client satisfaction", color: NAVY },
+  { icon: Smile, value: fact("placementSatisfaction"), label: "Placement satisfaction", color: NAVY },
 ];
 
 const usps = [
@@ -235,7 +236,7 @@ const WhyRecruitkrSection = () => {
 
     {/* small trust line */}
     <p className="mt-8 text-xs text-white/60">
-      Trusted by 500+ companies & 10,000+ professionals
+      Trusted by {fact("hiringCompanies")} hiring companies · {fact("candidatesPlaced")} candidates placed
     </p>
 
   </div>

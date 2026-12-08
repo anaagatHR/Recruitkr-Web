@@ -1,5 +1,6 @@
 "use client";
 import { Quote, Star, Sparkles, TrendingUp } from "lucide-react";
+import { fact } from "@/lib/trackRecord";
 
 // Brand palette (navy / green / amber) — keep accents on-brand across cards.
 const NAVY = "#264a7f";
@@ -7,10 +8,10 @@ const GREEN = "#69a44f";
 const AMBER = "#e59f56";
 
 const stats = [
-  { value: "10,000+", label: "Candidates Placed", color: NAVY },
-  { value: "1,200+", label: "Hiring Companies", color: GREEN },
-  { value: "500+", label: "Interns Trained", color: AMBER },
-  { value: "94%", label: "Placement Satisfaction", color: NAVY },
+  { value: fact("candidatesPlaced"), label: "Candidates Placed", color: NAVY },
+  { value: fact("hiringCompanies"), label: "Hiring Companies", color: GREEN },
+  { value: fact("internsTrained"), label: "Interns Trained", color: AMBER },
+  { value: fact("placementSatisfaction"), label: "Placement Satisfaction", color: NAVY },
 ];
 
 const stories = [

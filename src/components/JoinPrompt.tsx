@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Link } from "@/compat/router";
 import { getSession } from "@/lib/auth";
+import { fact } from "@/lib/trackRecord";
 
 const SEEN_KEY = "recruitkr.joinPrompt.seen";
 const ENGAGE_DELAY_MS = 20000; // ~20s on the site = had time to read our results.
@@ -120,7 +121,7 @@ export default function JoinPrompt() {
 
         <div className="text-center">
           <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: GREEN }}>
-            12,000+ hired · 50,000+ candidates
+            {fact("candidatesPlaced")} candidates placed · {fact("hiringCompanies")} hiring companies
           </p>
           <h2 id="join-prompt-title" className="mt-2 font-heading text-2xl font-bold">
             Liked what you saw? Join RecruitKr free

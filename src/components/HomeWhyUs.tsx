@@ -24,7 +24,7 @@ import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
  * What is deliberately NOT carried over is that section's stat row ("10,000+
  * successful placements", "500+ hiring partners", "98% client satisfaction").
  * The home page already runs its own numbers in `Placement` ("100+ candidates
- * placed", "50 hiring companies") and the two sets flatly contradict each
+ * placed", "50+ hiring companies", from src/lib/trackRecord.ts) and the two sets flatly contradict each
  * other. Putting both on one page would show the visitor 100+ and 10,000+
  * placements a screen apart.
  *
