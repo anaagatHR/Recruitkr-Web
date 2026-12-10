@@ -251,7 +251,7 @@ describe('GET /chat/session unknown', () => {
 });
 
 describe('POST /chat/resume', () => {
-  const file = { originalname: 'cv.pdf', mimetype: 'application/pdf', buffer: Buffer.from('x') };
+  const file = { originalname: 'cv.pdf', mimetype: 'application/pdf', buffer: Buffer.from('%PDF-1.4 x') };
 
   it('unknown session is 404', async () => {
     const { error } = await call(chat.postChatResume, { body: { sessionId: 'nope' }, file });
@@ -276,11 +276,31 @@ describe('POST /chat/resume', () => {
     assert.equal(lead.messages.at(-2).text, '[Resume upload kiya: cv.pdf]');
   });
 
+  it('rejects a renamed .exe with a 400 and no Drive call', async () => {
+    lead.fields = { name: 'Asha', mobile: '9876543210' };
+    deps.uploadResumeToDrive = mock.fn(async () => 'x');
+    const exe = { ...file, buffer: Buffer.from('MZ\x90\x00') };
+    const { error } = await call(chat.postChatResume, { body: { sessionId: SID }, file: exe });
+    assert.equal(error.statusCode, 400);
+    assert.match(error.message, /Sirf PDF/);
+    assert.equal(deps.uploadResumeToDrive.mock.calls.length, 0);
+  });
+
   it('is 503 when Drive is not configured', async () => {
     lead.fields = { name: 'Asha', mobile: '9876543210' };
     deps.isDriveConfigured = () => false;
     const { error } = await call(chat.postChatResume, { body: { sessionId: SID }, file });
     assert.equal(error.statusCode, 503);
+  });
+});
+
+describe('chat schemas', () => {
+  it('accepts a utm object, rejects long text and a non-uuid id', async () => {
+    const { chatSessionSchema, chatMessageSchema } = await import('../src/schemas/chat.schema.js');
+    assert.equal(chatSessionSchema.safeParse({ utm: { utm_source: 'x' } }).success, true);
+    assert.equal(chatMessageSchema.safeParse({ sessionId: SID, text: 'a'.repeat(1001) }).success, false);
+    assert.equal(chatMessageSchema.safeParse({ sessionId: 'nope', text: 'hi' }).success, false);
+    assert.equal(chatMessageSchema.safeParse({ sessionId: SID, text: 'hi' }).success, true);
   });
 });
 

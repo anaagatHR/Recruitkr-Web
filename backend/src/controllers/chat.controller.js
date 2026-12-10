@@ -4,6 +4,7 @@ import { StatusCodes } from 'http-status-codes';
 import { z } from 'zod';
 
 import { env } from '../config/env.js';
+import { CHAT_RESUME_MESSAGE } from '../middlewares/upload.js';
 import { ChatLead } from '../models/ChatLead.js';
 import { ContactMessage } from '../models/ContactMessage.js';
 import { RexUsage } from '../models/RexUsage.js';
@@ -31,6 +32,17 @@ const QUICK_REPLIES = ['Haan, job chahiye', 'Main employer hoon'];
 const LIMIT_REPLY =
   'Is chat mein messages ki limit poori ho gayi. Please recruitkr.com/contact par humse sampark karein.';
 const RESUME_THANKS = 'Resume mil gaya, dhanyavaad! Hamari team aapse jaldi sampark karegi.';
+
+// Client-sent mimetypes are untrusted: the file's first bytes must be a real document or image.
+const SIGNATURES = [
+  [0x25, 0x50, 0x44, 0x46], // %PDF
+  [0xd0, 0xcf, 0x11, 0xe0], // DOC
+  [0x50, 0x4b, 0x03, 0x04], // DOCX (zip)
+  [0xff, 0xd8, 0xff], // JPEG
+  [0x89, 0x50, 0x4e, 0x47], // PNG
+];
+const hasKnownSignature = (buf) =>
+  SIGNATURES.some((sig) => sig.every((byte, i) => buf?.[i] === byte));
 
 const emailSchema = z.string().email();
 
@@ -165,6 +177,9 @@ export const postChatResume = asyncHandler(async (req, res) => {
     throw new ApiError(StatusCodes.FORBIDDEN, 'Pehle naam aur mobile number bata dijiye.');
   }
   if (!req.file) throw new ApiError(StatusCodes.BAD_REQUEST, 'Resume file attach kijiye.');
+  if (!hasKnownSignature(req.file.buffer)) {
+    throw new ApiError(StatusCodes.BAD_REQUEST, CHAT_RESUME_MESSAGE);
+  }
   if (!deps.isDriveConfigured()) {
     throw new ApiError(StatusCodes.SERVICE_UNAVAILABLE, 'Resume upload abhi available nahi hai.');
   }
