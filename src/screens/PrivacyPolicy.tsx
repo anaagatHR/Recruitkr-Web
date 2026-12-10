@@ -127,8 +127,9 @@ export default function PrivacyPolicy() {
           <li>
             Your chat with Rex, the website chat assistant (see section 5): your messages and Rex&apos;s replies, the
             details you give (such as name, mobile number, city, job type, experience, qualification, salary, notice
-            period and preferred location, or for employers the company, email and hiring requirement), and any resume
-            you upload. We also record a hashed (one-way encrypted) version of your IP address, your browser type, the
+            period and preferred location, or for employers the name, company, email, mobile number and hiring
+            requirement), and any resume you upload. We also record a one-way hash of your IP address (not the address
+            itself), your browser type, the
             page you were on and the campaign link you came from, and the time you were shown this policy.
           </li>
         </LegalList>
@@ -267,6 +268,7 @@ export default function PrivacyPolicy() {
         <LegalList>
           <li>Cloud hosting and databases (Render, Vercel and MongoDB) to run our servers and store account data.</li>
           <li>Image and file storage (Cloudinary and ImageKit) for profile photos, resumes and documents.</li>
+          <li>Google (Google Drive), to store resumes uploaded in the Rex chat.</li>
           <li>Anthropic, for the AI-assisted features in section 5.</li>
           <li>Google Analytics, for website usage statistics (section 7).</li>
           <li>Email delivery services, to send account and service emails.</li>
@@ -311,11 +313,12 @@ export default function PrivacyPolicy() {
           </li>
           <li>Server security logs are kept for a limited period and then deleted.</li>
           <li>
-            Rex chats where you do not give a mobile number or upload a resume are deleted automatically 7 days after
-            the chat starts.
+            Rex chats where you do not give a mobile number or email or upload a resume are deleted automatically 7 days
+            after the chat starts.
           </li>
           <li>
-            Rex chats where you give a mobile number or upload a resume are kept for 2 years from that moment. You can
+            Rex chats where you give a mobile number, email or resume are kept for 2 years from when you first gave one
+            of them, or from when you uploaded your resume if that was later. You can
             ask us to delete a Rex chat sooner by emailing{" "}
             <LegalLink href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</LegalLink> (see section 11). A resume copy in
             our recruitment system and any contact enquiry created from a Rex chat follow their own rules, not these.
