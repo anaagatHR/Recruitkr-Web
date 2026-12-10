@@ -1,0 +1,64 @@
+import { createHash } from 'node:crypto';
+
+import { env } from '../config/env.js';
+
+export const CANDIDATE_FIELDS = [
+  'name',
+  'mobile',
+  'city',
+  'jobType',
+  'experience',
+  'qualification',
+  'currentSalary',
+  'expectedSalary',
+  'noticePeriod',
+  'preferredLocation',
+  'notes',
+];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Merge a tool patch into saved fields: blanks never clear, notes append. */
+export function mergeFields(current, patch) {
+  const out = { ...current };
+  for (const key of CANDIDATE_FIELDS) {
+    const raw = patch?.[key];
+    if (raw === null || raw === undefined) continue;
+    const value = String(raw).trim();
+    if (!value) continue;
+    out[key] = key === 'notes' && out.notes ? `${out.notes}; ${value}` : value;
+  }
+  return out;
+}
+
+export function canUploadResume(lead) {
+  return Boolean(lead?.fields?.name && lead?.fields?.mobile && !lead?.resume?.driveFileId);
+}
+
+/** 7 days from creation with no contact details; 2 years from now once there are. */
+export function purgeAfterFor({ createdAt, hasContact, now = new Date() }) {
+  return hasContact
+    ? new Date(now.getTime() + 730 * DAY_MS)
+    : new Date(createdAt.getTime() + 7 * DAY_MS);
+}
+
+export function hashIp(ip) {
+  return createHash('sha256').update(`${ip}${env.BCRYPT_OR_ARGON2_PEPPER}`).digest('hex');
+}
+
+/** 'YYYY-MM' in IST (UTC+5:30). */
+export function istMonthKey(now = new Date()) {
+  return new Date(now.getTime() + 330 * 60 * 1000).toISOString().slice(0, 7);
+}
+
+/** USD cost of one Claude call, per million tokens. */
+export function costUsd(usage = {}) {
+  const n = (k) => Number(usage[k]) || 0;
+  return (
+    (n('input_tokens') * 4 +
+      n('cache_creation_input_tokens') * 5 +
+      n('cache_read_input_tokens') * 0.2 +
+      n('output_tokens') * 20) /
+    1_000_000
+  );
+}
