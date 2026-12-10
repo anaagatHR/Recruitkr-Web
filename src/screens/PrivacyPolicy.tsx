@@ -9,7 +9,7 @@ import LegalPage, { LegalLink, LegalList, LegalSection, LegalSubheading } from "
  * party is added to the website, the app or either backend, update the matching
  * section here, bump UPDATED, and re-check the Play Console Data safety form.
  */
-const UPDATED = "24 October 2026";
+const UPDATED = "10 December 2026";
 const PRIVACY_EMAIL = "Connect@recruitkr.com";
 
 const sections = [
@@ -124,6 +124,13 @@ export default function PrivacyPolicy() {
           <li>Messages exchanged between candidates and employers through in-app or on-site chat.</li>
           <li>Messages you send to the RecruitKR AI assistant (see section 5).</li>
           <li>Details you submit through our contact form (name, email, mobile number and message).</li>
+          <li>
+            Your chat with Rex, the website chat assistant (see section 5): your messages and Rex&apos;s replies, the
+            details you give (such as name, mobile number, city, job type, experience, qualification, salary, notice
+            period and preferred location, or for employers the company, email and hiring requirement), and any resume
+            you upload. We also record a hashed (one-way encrypted) version of your IP address, your browser type, the
+            page you were on and the campaign link you came from, and the time you were shown this policy.
+          </li>
         </LegalList>
 
         <LegalSubheading>e) Information collected automatically</LegalSubheading>
@@ -211,6 +218,14 @@ export default function PrivacyPolicy() {
             health details, in this chat.
           </li>
           <li>
+            <strong>Rex, the website chat assistant</strong> (website visitors, no account needed): your chat messages
+            and the details you type in the chat, such as your name, mobile number, city, experience and salary. Rex
+            is not shown to signed-in users. Please do not share sensitive information, such as financial or health
+            details, in this chat. If you upload a resume in the chat, it goes to RecruitKr&apos;s recruitment system,
+            not to Anthropic. If an employer gives an email address in the chat, we also create a contact enquiry, as if
+            they had used our contact form.
+          </li>
+          <li>
             <strong>Applicant ranking</strong> (employers): the name, headline, skills, experience and location of
             applicants to the employer&apos;s job.
           </li>
@@ -295,6 +310,16 @@ export default function PrivacyPolicy() {
             This information is kept only for the period required and then deleted.
           </li>
           <li>Server security logs are kept for a limited period and then deleted.</li>
+          <li>
+            Rex chats where you do not give a mobile number or upload a resume are deleted automatically 7 days after
+            the chat starts.
+          </li>
+          <li>
+            Rex chats where you give a mobile number or upload a resume are kept for 2 years from that moment. You can
+            ask us to delete a Rex chat sooner by emailing{" "}
+            <LegalLink href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</LegalLink> (see section 11). A resume copy in
+            our recruitment system and any contact enquiry created from a Rex chat follow their own rules, not these.
+          </li>
         </LegalList>
       </LegalSection>
 
