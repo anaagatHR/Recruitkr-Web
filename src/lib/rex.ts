@@ -33,6 +33,26 @@ export const readUtm = (search: string): Record<string, string> => {
   return out;
 };
 
+export type RexTextPart = { text: string; href?: string };
+
+// recruitkr.com links, or a site path like /privacy-policy at the start of a word.
+const LINK_RE = /((?:https?:\/\/)?(?:www\.)?recruitkr\.com(\/[a-z-]*)?)|(^|[\s(])(\/[a-z][a-z-]*)/g;
+
+/** Splits Rex's text into plain parts and on-site links (always a site-relative href). */
+export const linkParts = (text: string): RexTextPart[] => {
+  const parts: RexTextPart[] = [];
+  let last = 0;
+  for (const m of text.matchAll(LINK_RE)) {
+    const token = m[1] ?? m[4];
+    const at = m.index + (m[1] ? 0 : m[3].length);
+    if (at > last) parts.push({ text: text.slice(last, at) });
+    parts.push({ text: token, href: m[1] ? m[2] || "/" : token });
+    last = at + token.length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+  return parts;
+};
+
 export const fetchRexStatus = async (): Promise<boolean> => {
   const res = await apiGet<{ data: { enabled: boolean } }>("/chat/status");
   return Boolean(res.data?.enabled);

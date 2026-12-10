@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/TurnstileWidget";
 import {
+  linkParts,
   loadRexSession,
   readUtm,
   REX_SESSION_KEY,
@@ -213,7 +214,18 @@ export default function RexPanel({ onClose }: { onClose: () => void }) {
               }`}
               style={m.role === "user" ? { background: NAVY } : undefined}
             >
-              {m.text}
+              {m.role === "assistant"
+                ? linkParts(m.text).map((part, j) =>
+                    part.href ? (
+                      // New tab, so the chat stays open while they read.
+                      <a key={j} href={part.href} target="_blank" rel="noopener" className="font-semibold underline">
+                        {part.text}
+                      </a>
+                    ) : (
+                      part.text
+                    ),
+                  )
+                : m.text}
             </li>
           ))}
           {pending && progress === null ? (

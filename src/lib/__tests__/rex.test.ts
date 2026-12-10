@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { isPromptSuppressed } from "../promptPaths";
-import { readUtm, shouldShowRex } from "../rex";
+import { linkParts, readUtm, shouldShowRex } from "../rex";
 
 const show = (pathname: string, signedIn = false, studio = false) =>
   shouldShowRex({ pathname, signedIn, studio });
@@ -34,5 +34,23 @@ describe("isPromptSuppressed", () => {
     assert.equal(isPromptSuppressed("/terms"), true);
     assert.equal(isPromptSuppressed("/terms/x"), true);
     assert.equal(isPromptSuppressed("/termsheet"), false);
+  });
+});
+
+describe("linkParts", () => {
+  it("links site paths and recruitkr.com links, nothing else", () => {
+    assert.deepEqual(linkParts("Details go to recruiters, see /privacy-policy."), [
+      { text: "Details go to recruiters, see " },
+      { text: "/privacy-policy", href: "/privacy-policy" },
+      { text: "." },
+    ]);
+    assert.deepEqual(linkParts("recruitkr.com/candidates par ya https://www.recruitkr.com/contact"), [
+      { text: "recruitkr.com/candidates", href: "/candidates" },
+      { text: " par ya " },
+      { text: "https://www.recruitkr.com/contact", href: "/contact" },
+    ]);
+    assert.deepEqual(linkParts("24/7 and/or https://evil.com/contact <b>"), [
+      { text: "24/7 and/or https://evil.com/contact <b>" },
+    ]);
   });
 });
