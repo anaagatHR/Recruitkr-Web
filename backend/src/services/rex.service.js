@@ -14,7 +14,7 @@ const EMPLOYER_FIELDS = ['name', 'company', 'email', 'mobile', 'requirement'];
 const BAD_MOBILE = 'mobile not saved: not a valid 10-digit Indian mobile, ask again';
 
 let cachedClient;
-const defaultClient = () => (cachedClient ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }));
+const defaultClient = () => (cachedClient ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 20_000, maxRetries: 1 }));
 
 const pickFilled = (input, keys) => {
   const out = {};
@@ -58,6 +58,7 @@ export async function runRexTurn({ lead, userText, client }) {
     failed: true,
   };
   const fields = {};
+  const texts = [];
 
   const runTool = (block) => {
     const { name, input } = block;
@@ -110,14 +111,14 @@ export async function runRexTurn({ lead, userText, client }) {
       result.usage.costUsd += costUsd(response.usage);
 
       if (response.stop_reason === 'refusal') break;
+      const roundText = response.content
+        .filter((b) => b.type === 'text')
+        .map((b) => b.text.trim())
+        .filter(Boolean);
+      texts.push(...roundText);
       if (response.stop_reason !== 'tool_use') {
-        const reply = response.content
-          .filter((b) => b.type === 'text')
-          .map((b) => b.text)
-          .join('\n')
-          .trim();
-        if (reply) {
-          result.reply = reply;
+        if (texts.length) {
+          result.reply = texts.join('\n\n');
           result.failed = false;
         }
         break;
@@ -130,11 +131,16 @@ export async function runRexTurn({ lead, userText, client }) {
           .map((b) => ({ type: 'tool_result', tool_use_id: b.id, content: runTool(b) })),
       });
     }
-  } catch {
+  } catch (err) {
+    console.warn('[rex] Claude call failed', { status: err?.status, message: err?.message });
     result.failed = true;
   }
 
   result.patch.fields = fields;
-  if (result.failed) result.reply = REX_FALLBACK_REPLY;
+  if (result.failed) {
+    result.reply = REX_FALLBACK_REPLY;
+    result.consentShown = false;
+    result.completed = false;
+  }
   return result;
 }

@@ -100,6 +100,28 @@ describe('runRexTurn', () => {
     assert.equal(r.completed, true);
   });
 
+  it('keeps text written in a tool round', async () => {
+    const { client } = fake([
+      { stop_reason: 'tool_use', usage, content: [
+        { type: 'text', text: 'Details go to recruiters, see /privacy-policy' },
+        { type: 'tool_use', id: 'a', name: 'mark_consent_shown', input: {} },
+      ] },
+      { stop_reason: 'end_turn', content: [], usage },
+    ]);
+    const r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.equal(r.failed, false);
+    assert.ok(r.reply.includes('/privacy-policy'));
+    assert.equal(r.consentShown, true);
+  });
+
+  it('failed turn clears consent and complete flags', async () => {
+    const { client } = fake([toolUse('mark_consent_shown', {}), new Error('boom')]);
+    const r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.equal(r.failed, true);
+    assert.equal(r.consentShown, false);
+    assert.equal(r.completed, false);
+  });
+
   it('refusal falls back', async () => {
     const { client } = fake([{ stop_reason: 'refusal', content: [], usage }]);
     const r = await runRexTurn({ lead: lead(), userText: 'x', client });
