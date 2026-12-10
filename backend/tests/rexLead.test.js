@@ -1,0 +1,86 @@
+/**
+ * Rex chatbot: pure lead helpers and models.
+ * Run with: npm test
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+process.env.MONGODB_URI ||= 'mongodb://localhost/test';
+process.env.JWT_ACCESS_SECRET ||= 'a'.repeat(40);
+process.env.JWT_REFRESH_SECRET ||= 'b'.repeat(40);
+process.env.IMAGEKIT_PUBLIC_KEY ||= 'public_test_key';
+process.env.IMAGEKIT_PRIVATE_KEY ||= 'private_test_key';
+process.env.IMAGEKIT_URL_ENDPOINT ||= 'https://ik.imagekit.io/test';
+process.env.BCRYPT_OR_ARGON2_PEPPER ||= 'pepper'.repeat(4);
+
+const { mergeFields, canUploadResume, purgeAfterFor, istMonthKey, costUsd } = await import(
+  '../src/services/rexLead.js'
+);
+const { ChatLead } = await import('../src/models/ChatLead.js');
+const { ContactMessage } = await import('../src/models/ContactMessage.js');
+
+describe('rexLead helpers', () => {
+  it('mergeFields keeps old values when the patch has null/blank', () => {
+    assert.deepEqual(mergeFields({ city: 'Patna' }, { city: null, jobType: ' ' }), { city: 'Patna' });
+  });
+
+  it('mergeFields overwrites and appends notes', () => {
+    assert.deepEqual(
+      mergeFields({ city: 'Patna', notes: 'night shift ok' }, { city: 'Pune', notes: 'has bike' }),
+      { city: 'Pune', notes: 'night shift ok; has bike' },
+    );
+  });
+
+  it('canUploadResume needs name+mobile and no resume yet', () => {
+    assert.equal(canUploadResume({ fields: { name: 'A' }, resume: {} }), false);
+    assert.equal(canUploadResume({ fields: { name: 'A', mobile: '9876543210' }, resume: {} }), true);
+    assert.equal(
+      canUploadResume({ fields: { name: 'A', mobile: '9876543210' }, resume: { driveFileId: 'x' } }),
+      false,
+    );
+  });
+
+  it('purgeAfterFor', () => {
+    assert.equal(
+      purgeAfterFor({ createdAt: new Date('2026-12-01T00:00Z'), hasContact: false }).toISOString(),
+      '2026-12-08T00:00:00.000Z',
+    );
+    assert.equal(
+      purgeAfterFor({
+        createdAt: new Date('2026-12-01T00:00Z'),
+        hasContact: true,
+        now: new Date('2026-12-09T00:00Z'),
+      }).toISOString(),
+      '2028-12-08T00:00:00.000Z',
+    );
+  });
+
+  it('istMonthKey rolls over at IST midnight', () => {
+    assert.equal(istMonthKey(new Date('2026-11-30T18:31Z')), '2026-12');
+    assert.equal(istMonthKey(new Date('2026-11-30T18:29Z')), '2026-11');
+  });
+
+  it('costUsd', () => {
+    const c = costUsd({ input_tokens: 1_000_000, output_tokens: 100_000, cache_read_input_tokens: 1_000_000 });
+    assert.ok(Math.abs(c - 6.2) < 1e-9);
+  });
+});
+
+describe('Rex models', () => {
+  it('ChatLead validates', () => {
+    assert.equal(new ChatLead({ sessionId: 's', purgeAfter: new Date() }).validateSync(), undefined);
+    const err = new ChatLead({ sessionId: 's', purgeAfter: new Date(), kind: 'robot' }).validateSync();
+    assert.ok(err.errors.kind);
+  });
+
+  it('ChatLead keeps employer name and mobile', () => {
+    const doc = new ChatLead({ sessionId: 's', purgeAfter: new Date(), employer: { name: 'Ravi', mobile: '9876543210' } });
+    assert.equal(doc.employer.name, 'Ravi');
+    assert.equal(doc.employer.mobile, '9876543210');
+  });
+
+  it('ContactMessage accepts source chatbot', () => {
+    const doc = new ContactMessage({ name: 'a', email: 'a@b.co', message: 'm', source: 'chatbot' });
+    assert.equal(doc.validateSync(), undefined);
+  });
+});

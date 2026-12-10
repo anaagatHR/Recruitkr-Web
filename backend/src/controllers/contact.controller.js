@@ -14,7 +14,7 @@ const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/sit
  * and when Cloudflare itself is unreachable — a CAPTCHA outage must not take
  * the contact form down with it; the rate limit and honeypot still apply.
  */
-const verifyTurnstile = async (token, remoteIp) => {
+export const verifyTurnstile = async (token, remoteIp) => {
   if (!env.TURNSTILE_SECRET_KEY) return true;
   if (!token) return false;
   try {

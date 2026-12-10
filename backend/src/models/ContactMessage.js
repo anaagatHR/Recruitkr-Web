@@ -7,7 +7,7 @@ const contactMessageSchema = new mongoose.Schema(
     mobile: { type: String, trim: true },
     message: { type: String, required: true, trim: true },
     // Optional context from the form that sent it (Business OS "Client Queries").
-    source: { type: String, enum: ['contact', 'partners'], default: 'contact', index: true },
+    source: { type: String, enum: ['contact', 'partners', 'chatbot'], default: 'contact', index: true },
     company: { type: String, trim: true, default: '' },
     subject: { type: String, trim: true, default: '' },
     status: {

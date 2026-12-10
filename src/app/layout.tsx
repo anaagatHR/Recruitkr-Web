@@ -6,6 +6,7 @@ import ApiKeepAlive from "@/components/ApiKeepAlive";
 import JoinPrompt from "@/components/JoinPrompt";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import QueryProvider from "@/components/QueryProvider";
+import RexWidget from "@/components/rex/RexWidget";
 import ThemeProvider from "@/components/ThemeProvider";
 import { SiteContentProvider } from "@/components/site/SiteContentProvider";
 import { Toaster } from "@/components/ui/toaster";
@@ -240,6 +241,7 @@ export default async function RootLayout({
             <AnalyticsTracker />
             <ApiKeepAlive />
             <JoinPrompt />
+            <RexWidget />
             <SiteContentProvider initial={content}>{children}</SiteContentProvider>
             <MobileBottomNav />
             <Toaster />

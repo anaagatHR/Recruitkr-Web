@@ -6,6 +6,7 @@ import { requireAuth, requireRole } from '../middlewares/auth.js';
 
 import authRoutes from './auth.routes.js';
 import blogRoutes from './blog.routes.js';
+import chatRoutes from './chat.routes.js';
 import contactRoutes from './contact.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import jobsRoutes from './jobs.routes.js';
@@ -44,6 +45,7 @@ router.use('/search', searchRoutes);
 router.use('/videos', videoRoutes);
 router.use('/resumes', resumeRoutes);
 router.use('/dashboards', dashboardRoutes);
+router.use('/chat', chatRoutes);
 router.use('/contact', contactRoutes);
 router.use('/conversations', messageRoutes);
 router.use('/uploads', uploadRoutes);

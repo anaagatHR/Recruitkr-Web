@@ -2,7 +2,7 @@ import rateLimit from 'express-rate-limit';
 
 import { env } from '../config/env.js';
 
-const buildLimiter = ({ max, windowMs, message, skipSuccessfulRequests = false }) =>
+export const buildLimiter = ({ max, windowMs, message, skipSuccessfulRequests = false }) =>
   rateLimit({
     windowMs,
     max,
@@ -59,3 +59,24 @@ export const contactLimiter = buildLimiter({
   message: 'Too many contact requests. Try again later.',
 });
 
+
+// Rex chat widget (public, unauthenticated): per IP.
+const HOUR_MS = 60 * 60 * 1000;
+
+export const chatSessionLimiter = buildLimiter({
+  max: 10,
+  windowMs: HOUR_MS,
+  message: 'Bahut sari chats shuru ho gayi hain. Thodi der baad try kijiye.',
+});
+
+export const chatMessageLimiter = buildLimiter({
+  max: 60,
+  windowMs: HOUR_MS,
+  message: 'Bahut sare messages ho gaye. Thodi der baad try kijiye.',
+});
+
+export const chatResumeLimiter = buildLimiter({
+  max: 5,
+  windowMs: HOUR_MS,
+  message: 'Bahut sare uploads ho gaye. Thodi der baad try kijiye.',
+});

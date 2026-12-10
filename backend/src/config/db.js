@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import { Application } from '../models/Application.js';
+import { ChatLead } from '../models/ChatLead.js';
+import { RexUsage } from '../models/RexUsage.js';
 import { env } from './env.js';
 
 // Indexes for collections that are managed by the RecruitKr CRM Web Panel and
@@ -91,6 +93,9 @@ export const connectDb = async () => {
     console.log(`✅ Collections: ${collections.length}`);
 
     await Application.syncIndexes();
+    // autoIndex is off in production: the Rex TTL (purgeAfter) and unique indexes need an explicit sync.
+    await ChatLead.syncIndexes();
+    await RexUsage.syncIndexes();
     await ensureCrmCollectionIndexes();
 
     console.log('✅ MongoDB connected successfully');
