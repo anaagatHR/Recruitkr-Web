@@ -49,6 +49,11 @@ export default function JoinPrompt() {
       if (done) return;
       done = true;
       cleanup();
+      try {
+        if (localStorage.getItem(REX_USED_KEY)) return; // Rex was opened since mount.
+      } catch {
+        /* ignore */
+      }
       setOpen(true);
     };
 
