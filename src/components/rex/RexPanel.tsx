@@ -30,6 +30,7 @@ const savedSessionId = () => {
 export default function RexPanel({ onClose }: { onClose: () => void }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [needsToken, setNeedsToken] = useState(false);
+  const [startFailed, setStartFailed] = useState(false);
   const [messages, setMessages] = useState<RexMessage[]>([]);
   const [quickReplies, setQuickReplies] = useState<string[]>([]);
   const [canUpload, setCanUpload] = useState(false);
@@ -62,6 +63,9 @@ export default function RexPanel({ onClose }: { onClose: () => void }) {
       setMessages([{ role: "assistant", text: res.greeting }]);
       setQuickReplies(res.quickReplies);
     } catch (error) {
+      // Allow another try; the guard only stops StrictMode's double start while one is in flight.
+      starting.current = false;
+      setStartFailed(true);
       setMessages([{ role: "assistant", text: errorText(error) }]);
     }
   }, []);
@@ -109,6 +113,12 @@ export default function RexPanel({ onClose }: { onClose: () => void }) {
   }, [messages, progress]);
 
   const onToken = useCallback((token: string) => token && void start(token), [start]);
+
+  const retryStart = () => {
+    setStartFailed(false);
+    setMessages([]);
+    startOrGate();
+  };
 
   const send = async (raw: string) => {
     const value = raw.trim();
@@ -212,6 +222,17 @@ export default function RexPanel({ onClose }: { onClose: () => void }) {
             </li>
           ) : null}
         </ul>
+
+        {startFailed ? (
+          <button
+            type="button"
+            onClick={retryStart}
+            className="mt-3 rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition hover:bg-muted"
+            style={{ borderColor: GREEN, color: GREEN }}
+          >
+            Dobara koshish karein
+          </button>
+        ) : null}
 
         {quickReplies.length ? (
           <div className="mt-3 flex flex-wrap gap-2">
