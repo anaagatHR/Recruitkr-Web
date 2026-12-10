@@ -24,10 +24,11 @@ export const shouldShowRex = ({
   studio: boolean;
 }): boolean => !isPromptSuppressed(pathname) && !signedIn && !studio;
 
+// Caps match the server's chat schema, so a long ad link never stops a chat from starting.
 export const readUtm = (search: string): Record<string, string> => {
   const out: Record<string, string> = {};
   new URLSearchParams(search).forEach((value, key) => {
-    if (key.startsWith("utm_")) out[key] = value;
+    if (key.startsWith("utm_")) out[key] = value.slice(0, 200);
   });
   return out;
 };
@@ -41,7 +42,8 @@ export const startRexSession = async (body: {
   turnstileToken?: string;
   pageUrl?: string;
   utm?: Record<string, string>;
-}): Promise<RexStart> => (await apiPost<{ data: RexStart }>("/chat/session", body)).data;
+}): Promise<RexStart> =>
+  (await apiPost<{ data: RexStart }>("/chat/session", { ...body, pageUrl: body.pageUrl?.slice(0, 500) })).data;
 
 export const loadRexSession = async (id: string): Promise<RexSession | null> => {
   try {

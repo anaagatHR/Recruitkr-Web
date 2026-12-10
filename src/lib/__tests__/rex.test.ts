@@ -23,6 +23,10 @@ describe("readUtm", () => {
   it("keeps only utm_ keys", () => {
     assert.deepEqual(readUtm("?utm_source=ig&x=1"), { utm_source: "ig" });
   });
+
+  it("cuts long values to the 200 characters the server accepts", () => {
+    assert.equal(readUtm(`?utm_content=${"a".repeat(300)}`).utm_content, "a".repeat(200));
+  });
 });
 
 describe("isPromptSuppressed", () => {
