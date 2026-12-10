@@ -10,8 +10,8 @@ export const REX_FALLBACK_REPLY =
   'Abhi main reply nahi de pa raha. Please recruitkr.com/candidates par sign up karein ya recruitkr.com/contact par humse sampark karein, team aapse jaldi baat karegi.';
 
 const MAX_TOOL_ROUNDS = 3;
-// Whole turn, all rounds and retries: the server answers before the browser's 60 s timeout.
-const TURN_DEADLINE_MS = 45_000;
+// Whole turn, all rounds and retries: answer before the 30 s Next rewrite proxy (and the 60 s browser timeout) gives up.
+const TURN_DEADLINE_MS = 25_000;
 const BAD_MOBILE = 'mobile not saved: not a valid 10-digit Indian mobile, ask again';
 
 let cachedClient;

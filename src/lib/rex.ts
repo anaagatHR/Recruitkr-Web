@@ -74,7 +74,7 @@ export const loadRexSession = async (id: string): Promise<RexSession | null> => 
   }
 };
 
-// The server ends a turn within 45 s (its Claude deadline), so wait longer than that.
+// The server ends a turn within 25 s (its Claude deadline), so wait longer than that.
 export const sendRexMessage = async (sessionId: string, text: string): Promise<RexReply> =>
   (await apiPost<{ data: RexReply }>("/chat/message", { sessionId, text }, { timeoutMs: 60_000 })).data;
 
