@@ -10,6 +10,8 @@ export const REX_FALLBACK_REPLY =
   'Abhi main reply nahi de pa raha. Please recruitkr.com/candidates par sign up karein ya recruitkr.com/contact par humse sampark karein, team aapse jaldi baat karegi.';
 
 const MAX_TOOL_ROUNDS = 3;
+// Whole turn, all rounds and retries: the server answers before the browser's 60 s timeout.
+const TURN_DEADLINE_MS = 45_000;
 const EMPLOYER_FIELDS = ['name', 'company', 'email', 'mobile', 'requirement'];
 const BAD_MOBILE = 'mobile not saved: not a valid 10-digit Indian mobile, ask again';
 
@@ -47,7 +49,7 @@ const buildMessages = (lead, userText) => {
 };
 
 /** One visitor turn. Never throws; does not touch the database. */
-export async function runRexTurn({ lead, userText, client }) {
+export async function runRexTurn({ lead, userText, client, deadlineMs = TURN_DEADLINE_MS }) {
   const result = {
     reply: REX_FALLBACK_REPLY,
     patch: {},
@@ -95,6 +97,7 @@ export async function runRexTurn({ lead, userText, client }) {
   try {
     const api = client || defaultClient();
     const messages = buildMessages(lead, userText);
+    const signal = AbortSignal.timeout(deadlineMs);
     for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
       const response = await api.beta.messages.create({
         model: env.REX_MODEL,
@@ -105,7 +108,7 @@ export async function runRexTurn({ lead, userText, client }) {
         system: [{ type: 'text', text: REX_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
         tools: REX_TOOLS,
         messages,
-      });
+      }, { signal });
       result.usage.inputTokens += response.usage?.input_tokens || 0;
       result.usage.outputTokens += response.usage?.output_tokens || 0;
       result.usage.costUsd += costUsd(response.usage);

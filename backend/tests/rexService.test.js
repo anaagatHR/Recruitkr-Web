@@ -136,6 +136,18 @@ describe('runRexTurn', () => {
     assert.equal(r.reply, REX_FALLBACK_REPLY);
   });
 
+  it('gives up at the turn deadline when Claude hangs', async () => {
+    // Never answers; only the abort signal ends the call, the way the SDK behaves.
+    const create = (_req, opts) =>
+      new Promise((_, reject) => opts?.signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+    const client = { beta: { messages: { create } } };
+    const started = Date.now();
+    const r = await runRexTurn({ lead: lead(), userText: 'x', client, deadlineMs: 50 });
+    assert.ok(Date.now() - started < 1000);
+    assert.equal(r.failed, true);
+    assert.equal(r.reply, REX_FALLBACK_REPLY);
+  });
+
   it('stops after 3 tool rounds', async () => {
     const { client, reqs } = fake([1, 2, 3, 4].map((i) => toolUse('mark_complete', {}, `t${i}`)));
     const r = await runRexTurn({ lead: lead(), userText: 'x', client });
