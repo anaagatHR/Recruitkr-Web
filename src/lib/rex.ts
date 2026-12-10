@@ -1,0 +1,87 @@
+import { API_BASE, apiGet, apiPost } from "@/lib/api";
+import { isPromptSuppressed } from "@/lib/promptPaths";
+
+export const REX_SESSION_KEY = "recruitkr.rex.session";
+export const REX_USED_KEY = "recruitkr.rex.used";
+export const REX_TEASER_KEY = "recruitkr.rex.teaser";
+
+export type RexMessage = { role: "user" | "assistant"; text: string };
+export type RexSession = {
+  messages: RexMessage[];
+  canUploadResume: boolean;
+  status: "active" | "completed";
+};
+export type RexReply = { reply: string; canUploadResume: boolean };
+export type RexStart = { sessionId: string; greeting: string; quickReplies: string[] };
+
+export const shouldShowRex = ({
+  pathname,
+  signedIn,
+  studio,
+}: {
+  pathname: string;
+  signedIn: boolean;
+  studio: boolean;
+}): boolean => !isPromptSuppressed(pathname) && !signedIn && !studio;
+
+export const readUtm = (search: string): Record<string, string> => {
+  const out: Record<string, string> = {};
+  new URLSearchParams(search).forEach((value, key) => {
+    if (key.startsWith("utm_")) out[key] = value;
+  });
+  return out;
+};
+
+export const fetchRexStatus = async (): Promise<boolean> => {
+  const res = await apiGet<{ data: { enabled: boolean } }>("/chat/status");
+  return Boolean(res.data?.enabled);
+};
+
+export const startRexSession = async (body: {
+  turnstileToken?: string;
+  pageUrl?: string;
+  utm?: Record<string, string>;
+}): Promise<RexStart> => (await apiPost<{ data: RexStart }>("/chat/session", body)).data;
+
+export const loadRexSession = async (id: string): Promise<RexSession | null> => {
+  try {
+    return (await apiGet<{ data: RexSession }>(`/chat/session/${encodeURIComponent(id)}`)).data;
+  } catch (error) {
+    if ((error as { status?: number })?.status === 404) return null;
+    throw error;
+  }
+};
+
+export const sendRexMessage = async (sessionId: string, text: string): Promise<RexReply> =>
+  (await apiPost<{ data: RexReply }>("/chat/message", { sessionId, text })).data;
+
+export const uploadRexResume = (
+  sessionId: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<RexReply> =>
+  new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append("sessionId", sessionId);
+    form.append("file", file);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE}/chat/resume`);
+    xhr.withCredentials = true;
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onerror = () => reject(new Error("Network error. Please try again."));
+    xhr.ontimeout = xhr.onerror;
+    xhr.onload = () => {
+      let json: { data?: RexReply; message?: string } | null = null;
+      try {
+        json = JSON.parse(xhr.responseText);
+      } catch {
+        /* non-JSON body */
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && json?.data) resolve(json.data);
+      else reject(new Error(json?.message || "Upload failed. Please try again."));
+    };
+    xhr.send(form);
+  });

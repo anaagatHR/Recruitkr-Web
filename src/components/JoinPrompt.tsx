@@ -16,25 +16,12 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Link } from "@/compat/router";
 import { getSession } from "@/lib/auth";
+import { isPromptSuppressed } from "@/lib/promptPaths";
+import { REX_USED_KEY } from "@/lib/rex";
 
 const SEEN_KEY = "recruitkr.joinPrompt.seen";
 const ENGAGE_DELAY_MS = 20000; // ~20s on the site = had time to read our results.
 const SCROLL_TRIGGER = 0.55; // …or scrolled past ~55% of the page.
-
-// Don't prompt on flows where a join CTA is redundant or in the way.
-const SUPPRESSED_PREFIXES = [
-  "/login",
-  "/signup",
-  "/dashboard",
-  "/forgot-password",
-  "/reset-password",
-  // Legal pages are checked by Google Play reviewers; nothing may cover them.
-  "/privacy-policy",
-  // Never interrupt someone filling in the partner enquiry.
-  "/partners/apply",
-  "/terms",
-  "/delete-account",
-];
 
 const NAVY = "#264a7f";
 const GREEN = "#69a44f";
@@ -43,9 +30,7 @@ export default function JoinPrompt() {
   const pathname = usePathname() || "/";
   const [open, setOpen] = useState(false);
 
-  const suppressed = SUPPRESSED_PREFIXES.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`),
-  );
+  const suppressed = isPromptSuppressed(pathname);
 
   useEffect(() => {
     if (suppressed) return;
@@ -54,6 +39,7 @@ export default function JoinPrompt() {
 
     try {
       if (localStorage.getItem(SEEN_KEY)) return;
+      if (localStorage.getItem(REX_USED_KEY)) return; // chatted with Rex already — don't double-prompt.
     } catch {
       // localStorage can throw in private mode; just fall through and show once.
     }
