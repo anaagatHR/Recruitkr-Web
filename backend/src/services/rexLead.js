@@ -16,12 +16,14 @@ export const CANDIDATE_FIELDS = [
   'notes',
 ];
 
+export const EMPLOYER_FIELDS = ['name', 'company', 'email', 'mobile', 'requirement'];
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Merge a tool patch into saved fields: blanks never clear, notes append. */
-export function mergeFields(current, patch) {
+export function mergeFields(current, patch, keys = CANDIDATE_FIELDS) {
   const out = { ...current };
-  for (const key of CANDIDATE_FIELDS) {
+  for (const key of keys) {
     const raw = patch?.[key];
     if (raw === null || raw === undefined) continue;
     const value = String(raw).trim();
@@ -33,6 +35,13 @@ export function mergeFields(current, patch) {
 
 export function canUploadResume(lead) {
   return Boolean(lead?.fields?.name && lead?.fields?.mobile && !lead?.resume?.driveFileId);
+}
+
+/** A way to reach the visitor: candidate mobile, employer mobile or email, or a resume. */
+export function hasContactDetail(lead) {
+  return Boolean(
+    lead?.fields?.mobile || lead?.employer?.mobile || lead?.employer?.email || lead?.resume?.driveFileId,
+  );
 }
 
 /** 7 days from creation with no contact details; 2 years from now once there are. */

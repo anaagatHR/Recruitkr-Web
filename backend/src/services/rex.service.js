@@ -4,7 +4,7 @@ import { env } from '../config/env.js';
 import { isIndianMobile, normalizeIndianMobile } from '../utils/mobile.js';
 
 import { REX_SYSTEM_PROMPT, REX_TOOLS } from './rex.prompt.js';
-import { CANDIDATE_FIELDS, costUsd } from './rexLead.js';
+import { CANDIDATE_FIELDS, EMPLOYER_FIELDS, costUsd } from './rexLead.js';
 
 export const REX_FALLBACK_REPLY =
   'Abhi main reply nahi de pa raha. Please recruitkr.com/candidates par sign up karein ya recruitkr.com/contact par humse sampark karein, team aapse jaldi baat karegi.';
@@ -12,7 +12,6 @@ export const REX_FALLBACK_REPLY =
 const MAX_TOOL_ROUNDS = 3;
 // Whole turn, all rounds and retries: the server answers before the browser's 60 s timeout.
 const TURN_DEADLINE_MS = 45_000;
-const EMPLOYER_FIELDS = ['name', 'company', 'email', 'mobile', 'requirement'];
 const BAD_MOBILE = 'mobile not saved: not a valid 10-digit Indian mobile, ask again';
 
 let cachedClient;
@@ -33,6 +32,7 @@ const buildMessages = (lead, userText) => {
   const saved = {
     kind: lead.kind,
     fields: lead.fields || {},
+    employer: lead.employer || {},
     hasResume: Boolean(lead.resume?.driveFileId),
     consentShown: Boolean(lead.consentShownAt),
   };
@@ -62,26 +62,33 @@ export async function runRexTurn({ lead, userText, client, deadlineMs = TURN_DEA
   const fields = {};
   const texts = [];
 
+  // Picks the filled keys; a mobile is normalised, or dropped with a note asking Rex to ask again.
+  const pickDetails = (input, keys) => {
+    const picked = pickFilled(input, keys);
+    let note = 'saved';
+    if (picked.mobile) {
+      if (isIndianMobile(picked.mobile)) picked.mobile = normalizeIndianMobile(picked.mobile);
+      else {
+        delete picked.mobile;
+        note = BAD_MOBILE;
+      }
+    }
+    return { picked, note };
+  };
+
   const runTool = (block) => {
     const { name, input } = block;
     if (name === 'save_candidate_details') {
-      const picked = pickFilled(input, CANDIDATE_FIELDS);
-      let note = 'saved';
-      if (picked.mobile) {
-        if (isIndianMobile(picked.mobile)) picked.mobile = normalizeIndianMobile(picked.mobile);
-        else {
-          delete picked.mobile;
-          note = BAD_MOBILE;
-        }
-      }
+      const { picked, note } = pickDetails(input, CANDIDATE_FIELDS);
       Object.assign(fields, picked);
       result.patch.kind = 'candidate';
       return note;
     }
     if (name === 'save_employer_enquiry') {
-      result.employer = pickFilled(input, EMPLOYER_FIELDS);
+      const { picked, note } = pickDetails(input, EMPLOYER_FIELDS);
+      result.employer = { ...result.employer, ...picked };
       result.patch.kind = 'employer';
-      return 'saved';
+      return note;
     }
     if (name === 'mark_consent_shown') {
       result.consentShown = true;

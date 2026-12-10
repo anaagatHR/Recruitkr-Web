@@ -87,6 +87,19 @@ describe('runRexTurn', () => {
     assert.equal(r.patch.kind, 'employer');
   });
 
+  it('employer mobile is normalised, an invalid one is not saved', async () => {
+    const emp = { name: null, company: 'Acme', email: null, mobile: '+91 98765 43210', requirement: null };
+    let { client } = fake([toolUse('save_employer_enquiry', emp), text('ok')]);
+    let r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.deepEqual(r.employer, { company: 'Acme', mobile: '9876543210' });
+
+    let reqs;
+    ({ client, reqs } = fake([toolUse('save_employer_enquiry', { ...emp, mobile: '98765' }), text('ok')]));
+    r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.deepEqual(r.employer, { company: 'Acme' });
+    assert.ok(reqs[1].messages.at(-1).content[0].content.startsWith('mobile not saved'));
+  });
+
   it('consent and complete tools set flags', async () => {
     const { client } = fake([
       { stop_reason: 'tool_use', usage, content: [

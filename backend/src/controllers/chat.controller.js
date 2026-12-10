@@ -12,6 +12,8 @@ import { isDriveConfigured, resumeDriveFileName, uploadResumeToDrive } from '../
 import { REX_FALLBACK_REPLY, runRexTurn } from '../services/rex.service.js';
 import {
   canUploadResume,
+  EMPLOYER_FIELDS,
+  hasContactDetail,
   hashIp,
   istMonthKey,
   mergeFields,
@@ -131,23 +133,20 @@ export const postChatMessage = asyncHandler(async (req, res) => {
   lead.messages.push({ role: 'user', text });
 
   if (turn) {
-    const hadMobile = Boolean(lead.fields?.mobile);
+    const hadContact = hasContactDetail(lead);
     const patch = turn.patch || {};
     lead.fields = mergeFields(lead.fields, patch.fields);
     if (patch.kind) lead.kind = patch.kind;
-    if (!hadMobile && lead.fields.mobile && !lead.resume?.driveFileId) {
+    if (turn.employer) {
+      lead.employer = mergeFields(lead.employer, turn.employer, EMPLOYER_FIELDS);
+      await fileEmployerEnquiry(lead, lead.employer);
+    }
+    // Only when the first contact detail arrives; later turns never slide it again.
+    if (!hadContact && hasContactDetail(lead)) {
       lead.purgeAfter = purgeAfterFor({ createdAt: lead.createdAt, hasContact: true });
     }
     if (!lead.consentShownAt && turn.consentShown) lead.consentShownAt = new Date();
     if (turn.completed) lead.status = 'completed';
-    if (turn.employer) {
-      lead.employer = {
-        company: turn.employer.company,
-        email: turn.employer.email,
-        requirement: turn.employer.requirement,
-      };
-      await fileEmployerEnquiry(lead, turn.employer);
-    }
     lead.usage.inputTokens += turn.usage.inputTokens;
     lead.usage.outputTokens += turn.usage.outputTokens;
     lead.usage.costUsd += turn.usage.costUsd;

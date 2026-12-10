@@ -235,6 +235,51 @@ describe('POST /chat/message', () => {
     assert.equal(lead.employer.company, 'Acme');
   });
 
+  it('keeps employer details without an email: kind employer, no enquiry, kept 2 years', async () => {
+    deps.runRexTurn = mock.fn(async () =>
+      turn({
+        patch: { kind: 'employer', fields: {} },
+        employer: { name: 'Ravi', company: 'Acme', mobile: '9876543210', requirement: '5 drivers' },
+      }),
+    );
+    await send();
+    assert.equal(lead.kind, 'employer');
+    assert.deepEqual(lead.employer, { name: 'Ravi', company: 'Acme', mobile: '9876543210', requirement: '5 drivers' });
+    assert.equal(ContactMessage.create.mock.calls.length, 0);
+    assert.equal(Math.round((lead.purgeAfter - Date.now()) / 86400000), 730);
+
+    // A later turn must not slide the purge date again.
+    const purge = lead.purgeAfter;
+    await new Promise((r) => setTimeout(r, 5));
+    await send('more');
+    assert.equal(lead.purgeAfter, purge);
+  });
+
+  it('merges employer details across turns and files once the email arrives', async () => {
+    deps.runRexTurn = mock.fn(async () =>
+      turn({ patch: { kind: 'employer', fields: {} }, employer: { name: 'Ravi', company: 'Acme', mobile: '9876543210' } }),
+    );
+    await send();
+    deps.runRexTurn = mock.fn(async () => turn({ employer: { email: 'ravi@acme.com' } }));
+    await send('ravi@acme.com');
+    deps.runRexTurn = mock.fn(async () => turn({ employer: { requirement: '5 drivers' } }));
+    await send('5 drivers');
+
+    assert.deepEqual(lead.employer, {
+      name: 'Ravi',
+      company: 'Acme',
+      mobile: '9876543210',
+      email: 'ravi@acme.com',
+      requirement: '5 drivers',
+    });
+    assert.equal(ContactMessage.create.mock.calls.length, 1);
+    const doc = ContactMessage.create.mock.calls[0].arguments[0];
+    assert.equal(doc.name, 'Ravi');
+    assert.equal(doc.company, 'Acme');
+    assert.equal(doc.mobile, '9876543210');
+    assert.equal(doc.email, 'ravi@acme.com');
+  });
+
   it('unknown session is 404', async () => {
     const { error } = await call(chat.postChatMessage, {
       body: { sessionId: '22222222-2222-4222-8222-222222222222', text: 'hi' },

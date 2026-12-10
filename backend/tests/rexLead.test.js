@@ -73,6 +73,12 @@ describe('Rex models', () => {
     assert.ok(err.errors.kind);
   });
 
+  it('ChatLead keeps employer name and mobile', () => {
+    const doc = new ChatLead({ sessionId: 's', purgeAfter: new Date(), employer: { name: 'Ravi', mobile: '9876543210' } });
+    assert.equal(doc.employer.name, 'Ravi');
+    assert.equal(doc.employer.mobile, '9876543210');
+  });
+
   it('ContactMessage accepts source chatbot', () => {
     const doc = new ContactMessage({ name: 'a', email: 'a@b.co', message: 'm', source: 'chatbot' });
     assert.equal(doc.validateSync(), undefined);

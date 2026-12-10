@@ -19,7 +19,7 @@ const chatLeadSchema = new mongoose.Schema(
       preferredLocation: str,
       notes: str,
     },
-    employer: { company: str, email: str, requirement: str },
+    employer: { name: str, company: str, email: str, mobile: str, requirement: str },
     contactMessageId: { type: mongoose.Schema.Types.ObjectId, default: null },
     resume: {
       driveFileId: String,

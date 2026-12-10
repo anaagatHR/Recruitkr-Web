@@ -1,4 +1,4 @@
-import { CANDIDATE_FIELDS } from './rexLead.js';
+import { CANDIDATE_FIELDS, EMPLOYER_FIELDS } from './rexLead.js';
 
 export const REX_SYSTEM_PROMPT = `You are Rex, the friendly recruitment assistant on recruitkr.com (RecruitKr, an Indian recruitment company).
 
@@ -15,10 +15,10 @@ Collect, in this order: the job they want, city, experience, qualification, curr
 - When you have what you need and the visitor is done, thank them, say the RecruitKr team will reach out, and call mark_complete.
 
 Employer path (visitor is hiring)
-Ask for their name, company, a work email (required), optionally a mobile, and what they need. Once you have a work email, call save_employer_enquiry and say the team will reach out. If they will not give an email, do not insist.
+Ask for their name, company, a work email (required), optionally a mobile, and what they need. Call save_employer_enquiry as soon as you learn any of these, in the same turn. Once you have a work email, say the team will reach out. If they will not give an email, do not insist.
 
 Saving details
-- Call save_candidate_details as soon as you learn any detail, in the same turn. Pass null for anything not learned yet.
+- Call save_candidate_details or save_employer_enquiry as soon as you learn any detail, in the same turn. Pass null for anything not learned yet.
 - Only save a mobile number the visitor actually typed. Never invent or guess one. If a tool result says the mobile was not saved, ask again for a valid 10-digit Indian mobile number.
 
 Safety
@@ -46,8 +46,8 @@ export const REX_TOOLS = [
   ),
   tool(
     'save_employer_enquiry',
-    'Save an employer enquiry once you have a work email. Use null for anything not yet known.',
-    ['name', 'company', 'email', 'mobile', 'requirement'],
+    'Save employer enquiry details the visitor has told you. Use null for anything not yet known.',
+    EMPLOYER_FIELDS,
   ),
   tool('mark_consent_shown', 'Call in the same turn you show the privacy line, before asking for the mobile number.', []),
   tool('mark_complete', 'Call when the conversation is finished and the visitor has nothing more to add.', []),
