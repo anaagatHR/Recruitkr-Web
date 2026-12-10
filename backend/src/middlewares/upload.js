@@ -2,7 +2,7 @@ import multer from 'multer';
 
 import { ApiError } from '../utils/ApiError.js';
 
-const createMemoryUpload = ({ allowedMimeTypes, maxFileSizeBytes, invalidFileMessage }) =>
+export const createMemoryUpload = ({ allowedMimeTypes, maxFileSizeBytes, invalidFileMessage }) =>
   multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: maxFileSizeBytes, files: 1 },
@@ -120,4 +120,19 @@ export const studioMediaUpload = createMemoryUpload({
   allowedMimeTypes: new Set(Object.keys(STUDIO_MEDIA_LIMITS)),
   maxFileSizeBytes: 50 * 1024 * 1024,
   invalidFileMessage: 'Only JPG, PNG, WEBP or SVG images and MP4 or WEBM videos are supported',
+});
+
+export const CHAT_RESUME_MESSAGE =
+  'Sirf PDF, DOC, DOCX, JPG ya PNG (5 MB tak). iPhone photo (HEIC) ho to uska screenshot bhejiye.';
+
+export const chatResumeUpload = createMemoryUpload({
+  allowedMimeTypes: new Set([
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'image/jpeg',
+    'image/png',
+  ]),
+  maxFileSizeBytes: 5 * 1024 * 1024,
+  invalidFileMessage: CHAT_RESUME_MESSAGE,
 });
