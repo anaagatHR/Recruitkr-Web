@@ -1,0 +1,145 @@
+/**
+ * Rex chatbot: Claude turn with a scripted fake client.
+ * Run with: npm test
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+process.env.MONGODB_URI ||= 'mongodb://localhost/test';
+process.env.JWT_ACCESS_SECRET ||= 'a'.repeat(40);
+process.env.JWT_REFRESH_SECRET ||= 'b'.repeat(40);
+process.env.IMAGEKIT_PUBLIC_KEY ||= 'public_test_key';
+process.env.IMAGEKIT_PRIVATE_KEY ||= 'private_test_key';
+process.env.IMAGEKIT_URL_ENDPOINT ||= 'https://ik.imagekit.io/test';
+process.env.BCRYPT_OR_ARGON2_PEPPER ||= 'pepper'.repeat(4);
+
+const { runRexTurn, REX_FALLBACK_REPLY } = await import('../src/services/rex.service.js');
+
+const usage = { input_tokens: 10, output_tokens: 5 };
+const text = (t) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: t }], usage });
+const toolUse = (name, input, id = 'tu_1') => ({
+  stop_reason: 'tool_use',
+  content: [{ type: 'tool_use', id, name, input }],
+  usage,
+});
+const nulls = { name: null, mobile: null, city: null, jobType: null, experience: null, qualification: null, currentSalary: null, expectedSalary: null, noticePeriod: null, preferredLocation: null, notes: null };
+
+const fake = (scripted) => {
+  const reqs = [];
+  return {
+    reqs,
+    client: {
+      beta: {
+        messages: {
+          create: async (req) => {
+            reqs.push(structuredClone(req));
+            const next = scripted.shift();
+            if (next instanceof Error) throw next;
+            return next;
+          },
+        },
+      },
+    },
+  };
+};
+
+const lead = (messages = []) => ({ kind: 'unknown', fields: {}, resume: {}, consentShownAt: null, messages });
+
+describe('runRexTurn', () => {
+  it('plain text reply', async () => {
+    const { client } = fake([text('Namaste!')]);
+    const r = await runRexTurn({ lead: lead(), userText: 'hi', client });
+    assert.equal(r.reply, 'Namaste!');
+    assert.equal(r.failed, false);
+    assert.equal(r.usage.inputTokens, 10);
+  });
+
+  it('saves candidate fields through the tool', async () => {
+    const { client, reqs } = fake([
+      toolUse('save_candidate_details', { ...nulls, city: 'Patna', mobile: '+91 98765 43210' }),
+      text('Thanks'),
+    ]);
+    const r = await runRexTurn({ lead: lead(), userText: 'Patna, 98765 43210', client });
+    assert.deepEqual(r.patch.fields, { city: 'Patna', mobile: '9876543210' });
+    assert.equal(r.patch.kind, 'candidate');
+    const last = reqs[1].messages.at(-1);
+    assert.equal(last.content[0].type, 'tool_result');
+    assert.equal(last.content[0].content, 'saved');
+  });
+
+  it('invalid mobile is not saved', async () => {
+    const { client, reqs } = fake([
+      toolUse('save_candidate_details', { ...nulls, mobile: '98765' }),
+      text('Please share a 10-digit number'),
+    ]);
+    const r = await runRexTurn({ lead: lead(), userText: '98765', client });
+    assert.equal(r.patch.fields.mobile, undefined);
+    assert.ok(reqs[1].messages.at(-1).content[0].content.startsWith('mobile not saved'));
+  });
+
+  it('employer enquiry is returned, not filed', async () => {
+    const { client } = fake([
+      toolUse('save_employer_enquiry', { name: 'Ravi', company: 'Acme', email: 'hr@acme.in', mobile: null, requirement: '5 drivers' }),
+      text('Team will reach out'),
+    ]);
+    const r = await runRexTurn({ lead: lead(), userText: 'hiring', client });
+    assert.equal(r.employer.email, 'hr@acme.in');
+    assert.equal(r.patch.kind, 'employer');
+  });
+
+  it('consent and complete tools set flags', async () => {
+    const { client } = fake([
+      { stop_reason: 'tool_use', usage, content: [
+        { type: 'tool_use', id: 'a', name: 'mark_consent_shown', input: {} },
+        { type: 'tool_use', id: 'b', name: 'mark_complete', input: {} },
+      ] },
+      text('ok'),
+    ]);
+    const r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.equal(r.consentShown, true);
+    assert.equal(r.completed, true);
+  });
+
+  it('refusal falls back', async () => {
+    const { client } = fake([{ stop_reason: 'refusal', content: [], usage }]);
+    const r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.equal(r.failed, true);
+    assert.equal(r.reply, REX_FALLBACK_REPLY);
+  });
+
+  it('API error falls back', async () => {
+    const { client } = fake([new Error('boom')]);
+    const r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.equal(r.failed, true);
+    assert.equal(r.reply, REX_FALLBACK_REPLY);
+  });
+
+  it('stops after 3 tool rounds', async () => {
+    const { client, reqs } = fake([1, 2, 3, 4].map((i) => toolUse('mark_complete', {}, `t${i}`)));
+    const r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.equal(reqs.length, 3);
+    assert.equal(r.failed, true);
+    assert.equal(r.usage.inputTokens, 30);
+  });
+
+  it('request shape', async () => {
+    const { client, reqs } = fake([text('hi')]);
+    const l = lead([
+      { role: 'assistant', text: 'Greeting' },
+      { role: 'user', text: 'Haan' },
+      { role: 'assistant', text: 'City?' },
+    ]);
+    await runRexTurn({ lead: l, userText: 'Patna', client });
+    const req = reqs[0];
+    assert.equal(req.model, 'claude-opus-5-5');
+    assert.equal(req.fallbacks, 'default');
+    assert.ok(req.betas.includes('server-side-fallback-2026-07-01'));
+    assert.equal(req.output_config.effort, 'low');
+    assert.ok(req.tools.every((t) => t.strict === true && t.input_schema.additionalProperties === false));
+    assert.equal(req.tool_choice, undefined);
+    assert.equal(req.system[0].cache_control.type, 'ephemeral');
+    assert.equal(req.messages[0].role, 'user');
+    assert.ok(!JSON.stringify(req.messages).includes('Greeting'));
+    assert.equal(req.messages.at(-1).content[1].text, 'Patna');
+  });
+});
