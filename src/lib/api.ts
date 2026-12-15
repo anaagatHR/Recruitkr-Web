@@ -55,6 +55,10 @@ const resolveApiBase = (): string => {
 };
 
 const API_BASE = resolveApiBase();
+// Rex and the public forms call the backend directly, not through the same-origin rewrite: the backend's
+// per-IP rate limits then see the visitor's IP instead of Vercel's shared one, and a slow reply is not cut
+// off at the rewrite's 30 s. Needs the site's origin in the backend's CORS_ORIGIN (a preview's is not).
+export const DIRECT_API_BASE = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, "") || API_BASE;
 const API_ROOT = API_BASE.replace(/\/api\/v\d+$/, "").replace(/\/$/, "");
 const IS_SAME_ORIGIN_PROD_API =
   process.env.NODE_ENV !== "development" &&

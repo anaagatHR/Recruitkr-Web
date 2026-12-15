@@ -13,7 +13,7 @@ process.env.IMAGEKIT_PRIVATE_KEY ||= 'private_test_key';
 process.env.IMAGEKIT_URL_ENDPOINT ||= 'https://ik.imagekit.io/test';
 process.env.BCRYPT_OR_ARGON2_PEPPER ||= 'pepper'.repeat(4);
 
-const { mergeFields, canUploadResume, purgeAfterFor, istMonthKey, costUsd } = await import(
+const { mergeFields, canUploadResume, purgeAfterFor, istMonthKey, istDayKey, costUsd } = await import(
   '../src/services/rexLead.js'
 );
 const { ChatLead } = await import('../src/models/ChatLead.js');
@@ -67,6 +67,17 @@ describe('rexLead helpers', () => {
   it('istMonthKey rolls over at IST midnight', () => {
     assert.equal(istMonthKey(new Date('2026-11-30T18:31Z')), '2026-12');
     assert.equal(istMonthKey(new Date('2026-11-30T18:29Z')), '2026-11');
+  });
+
+  it('costUsd prices a turn served by a fallback model at Opus 5 rates, never lower', () => {
+    const u = { input_tokens: 1_000_000, output_tokens: 1_000_000 };
+    assert.equal(costUsd(u, 'claude-opus-5-5'), 24);
+    assert.equal(costUsd(u, 'claude-opus-5'), 30);
+  });
+
+  it('istDayKey rolls over at IST midnight', () => {
+    assert.equal(istDayKey(new Date('2026-12-14T18:31Z')), '2026-12-15');
+    assert.equal(istDayKey(new Date('2026-12-14T18:29Z')), '2026-12-14');
   });
 
   it('costUsd', () => {

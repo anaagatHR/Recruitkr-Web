@@ -26,7 +26,7 @@ const pickFilled = (input, keys) => {
   return out;
 };
 
-const buildMessages = (lead, userText) => {
+const buildMessages = (lead, userText, resumeUploadAvailable) => {
   const history = (lead.messages || []).map((m) => ({ role: m.role, content: m.text }));
   while (history[0]?.role === 'assistant') history.shift();
   const saved = {
@@ -35,6 +35,7 @@ const buildMessages = (lead, userText) => {
     employer: lead.employer || {},
     hasResume: Boolean(lead.resume?.driveFileId),
     consentShown: Boolean(lead.consentShownAt),
+    resumeUploadAvailable,
   };
   return [
     ...history,
@@ -49,7 +50,13 @@ const buildMessages = (lead, userText) => {
 };
 
 /** One visitor turn. Never throws; does not touch the database. */
-export async function runRexTurn({ lead, userText, client, deadlineMs = TURN_DEADLINE_MS }) {
+export async function runRexTurn({
+  lead,
+  userText,
+  client,
+  deadlineMs = TURN_DEADLINE_MS,
+  resumeUploadAvailable = true,
+}) {
   const result = {
     reply: REX_FALLBACK_REPLY,
     patch: {},
@@ -103,7 +110,7 @@ export async function runRexTurn({ lead, userText, client, deadlineMs = TURN_DEA
 
   try {
     const api = client || defaultClient();
-    const messages = buildMessages(lead, userText);
+    const messages = buildMessages(lead, userText, resumeUploadAvailable);
     const signal = AbortSignal.timeout(deadlineMs);
     let refused = false;
     for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
@@ -119,7 +126,7 @@ export async function runRexTurn({ lead, userText, client, deadlineMs = TURN_DEA
       }, { signal });
       result.usage.inputTokens += response.usage?.input_tokens || 0;
       result.usage.outputTokens += response.usage?.output_tokens || 0;
-      result.usage.costUsd += costUsd(response.usage);
+      result.usage.costUsd += costUsd(response.usage, response.model);
 
       if (response.stop_reason === 'refusal') {
         refused = true;

@@ -204,6 +204,18 @@ describe('runRexTurn', () => {
     assert.equal(r.usage.inputTokens, 30);
   });
 
+  it('tells Rex to say it is RecruitKr\'s Rex, not Claude', async () => {
+    const { REX_SYSTEM_PROMPT } = await import('../src/services/rex.prompt.js');
+    assert.match(REX_SYSTEM_PROMPT, /RecruitKr's AI assistant/);
+    assert.match(REX_SYSTEM_PROMPT, /Never say you are Claude/);
+  });
+
+  it('tells Rex whether resume upload is available', async () => {
+    const { client, reqs } = fake([text('hi')]);
+    await runRexTurn({ lead: lead(), userText: 'x', client, resumeUploadAvailable: false });
+    assert.match(reqs[0].messages.at(-1).content[0].text, /"resumeUploadAvailable":false/);
+  });
+
   it('request shape', async () => {
     const { client, reqs } = fake([text('hi')]);
     const l = lead([

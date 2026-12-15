@@ -11,10 +11,11 @@ const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/sit
 /**
  * Verify a Cloudflare Turnstile token. Returns true when Turnstile is not
  * configured (so the form keeps working on environments without the keys),
- * and when Cloudflare itself is unreachable — a CAPTCHA outage must not take
- * the contact form down with it; the rate limit and honeypot still apply.
+ * and by default when Cloudflare itself is unreachable — a CAPTCHA outage must
+ * not take the contact form down with it; the rate limit and honeypot still
+ * apply. Rex passes failOpen: false, because each chat spends Claude credit.
  */
-export const verifyTurnstile = async (token, remoteIp) => {
+export const verifyTurnstile = async (token, remoteIp, { failOpen = true } = {}) => {
   if (!env.TURNSTILE_SECRET_KEY) return true;
   if (!token) return false;
   try {
@@ -30,8 +31,8 @@ export const verifyTurnstile = async (token, remoteIp) => {
     const body = await response.json();
     return Boolean(body?.success);
   } catch (error) {
-    console.warn('[contact] turnstile verification unavailable, allowing submission:', error.message);
-    return true;
+    console.warn('[turnstile] verification unavailable:', error.message, failOpen ? '(allowed)' : '(refused)');
+    return failOpen;
   }
 };
 

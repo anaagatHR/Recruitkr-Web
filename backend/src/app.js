@@ -100,6 +100,8 @@ app.use(hpp());
 if (env.NODE_ENV === 'production') {
   app.use(globalLimiter);
 }
+// A Rex chat id is the only key to that chat, so it never goes into the access log.
+morgan.token('url', (req) => (req.originalUrl || req.url).replace(/(\/chat\/session\/)[^/?]+/, '$1:id'));
 app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
 

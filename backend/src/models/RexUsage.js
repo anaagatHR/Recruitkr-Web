@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
-// One document per IST month: running spend, used for the monthly budget cap.
+// Running spend per IST period, for the budget caps. `month` holds the period key:
+// 'YYYY-MM' for the month, 'YYYY-MM-DD' for the day.
 const rexUsageSchema = new mongoose.Schema(
   {
     month: { type: String, required: true, unique: true },

@@ -1,10 +1,5 @@
-import { API_BASE, apiGet, apiPost } from "@/lib/api";
+import { DIRECT_API_BASE as REX_API, apiGet, apiPost } from "@/lib/api";
 import { isPromptSuppressed } from "@/lib/promptPaths";
-
-// Straight to the backend, not through the same-origin rewrite: the backend's per-IP chat limits then
-// see the visitor's IP instead of Vercel's shared one, and a turn is not cut off at the rewrite's 30 s.
-// Needs the site's origin in the backend's CORS_ORIGIN (a preview origin is not, so Rex stays hidden there).
-const REX_API = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, "") || API_BASE;
 
 export const REX_SESSION_KEY = "recruitkr.rex.session";
 export const REX_USED_KEY = "recruitkr.rex.used";

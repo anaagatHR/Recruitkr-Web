@@ -49,7 +49,10 @@ export function canUploadResume(lead) {
 /** A way to reach the visitor: candidate mobile, employer mobile or email, or a resume. */
 export function hasContactDetail(lead) {
   return Boolean(
-    lead?.fields?.mobile || lead?.employer?.mobile || lead?.employer?.email || lead?.resume?.driveFileId,
+    lead?.fields?.mobile ||
+    lead?.employer?.mobile ||
+    lead?.employer?.email ||
+    lead?.resume?.driveFileId,
   );
 }
 
@@ -69,14 +72,25 @@ export function istMonthKey(now = new Date()) {
   return new Date(now.getTime() + 330 * 60 * 1000).toISOString().slice(0, 7);
 }
 
-/** USD cost of one Claude call, per million tokens. */
-export function costUsd(usage = {}) {
+/** 'YYYY-MM-DD' in IST (UTC+5:30). */
+export function istDayKey(now = new Date()) {
+  return new Date(now.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+// USD per million tokens: input, cache write, cache read, output.
+const OPUS_5_5_RATES = [4, 5, 0.2, 20];
+// A refusal can be re-run on a fallback model billed at its own rates; Opus 5's are the highest it uses.
+const FALLBACK_RATES = [5, 6.25, 0.5, 25];
+
+/** USD cost of one Claude call; `model` is the response's model (who actually served it). */
+export function costUsd(usage = {}, model = 'claude-opus-5-5') {
   const n = (k) => Number(usage[k]) || 0;
+  const [input, write, read, output] = model === 'claude-opus-5-5' ? OPUS_5_5_RATES : FALLBACK_RATES;
   return (
-    (n('input_tokens') * 4 +
-      n('cache_creation_input_tokens') * 5 +
-      n('cache_read_input_tokens') * 0.2 +
-      n('output_tokens') * 20) /
+    (n('input_tokens') * input +
+      n('cache_creation_input_tokens') * write +
+      n('cache_read_input_tokens') * read +
+      n('output_tokens') * output) /
     1_000_000
   );
 }

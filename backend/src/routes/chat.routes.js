@@ -8,6 +8,7 @@ import {
   postChatResume,
 } from '../controllers/chat.controller.js';
 import {
+  chatDailyMessageLimiter,
   chatMessageLimiter,
   chatResumeLimiter,
   chatSessionLimiter,
@@ -29,7 +30,7 @@ const resumeFile = (req, res, next) =>
 router.get('/status', getChatStatus);
 router.post('/session', chatSessionLimiter, validate(chatSessionSchema), createChatSession);
 router.get('/session/:sessionId', getChatSession);
-router.post('/message', chatMessageLimiter, validate(chatMessageSchema), postChatMessage);
+router.post('/message', chatMessageLimiter, chatDailyMessageLimiter, validate(chatMessageSchema), postChatMessage);
 router.post('/resume', chatResumeLimiter, resumeFile, postChatResume);
 
 export default router;
