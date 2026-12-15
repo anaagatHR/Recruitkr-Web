@@ -319,7 +319,7 @@ export const apiRequest = async <T>(path: string, options: ApiOptions = {}): Pro
   const authHeader = auth && session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {};
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const isAbsoluteApiPath = path.startsWith("/api/");
-  const url = isAbsoluteApiPath ? `${API_ROOT}${path}` : `${API_BASE}${path}`;
+  const url = /^https?:\/\//.test(path) ? path : isAbsoluteApiPath ? `${API_ROOT}${path}` : `${API_BASE}${path}`;
 
   const retryResult = await fetchWithRetry(
     url,

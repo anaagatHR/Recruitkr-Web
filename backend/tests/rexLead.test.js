@@ -31,6 +31,15 @@ describe('rexLead helpers', () => {
     );
   });
 
+  it('mergeFields does not repeat notes the model sends back', () => {
+    assert.equal(mergeFields({ notes: 'wants remote' }, { notes: 'wants remote' }).notes, 'wants remote');
+    assert.equal(mergeFields({ notes: 'wants remote' }, { notes: 'wants remote; has bike' }).notes, 'wants remote; has bike');
+  });
+
+  it('mergeFields caps a value at 500 characters', () => {
+    assert.equal(mergeFields({}, { city: 'x'.repeat(900) }).city.length, 500);
+  });
+
   it('canUploadResume needs name+mobile and no resume yet', () => {
     assert.equal(canUploadResume({ fields: { name: 'A' }, resume: {} }), false);
     assert.equal(canUploadResume({ fields: { name: 'A', mobile: '9876543210' }, resume: {} }), true);
@@ -71,6 +80,10 @@ describe('Rex models', () => {
     assert.equal(new ChatLead({ sessionId: 's', purgeAfter: new Date() }).validateSync(), undefined);
     const err = new ChatLead({ sessionId: 's', purgeAfter: new Date(), kind: 'robot' }).validateSync();
     assert.ok(err.errors.kind);
+  });
+
+  it('ChatLead refuses a stale save instead of overwriting newer fields', () => {
+    assert.equal(ChatLead.schema.options.optimisticConcurrency, true);
   });
 
   it('ChatLead keeps employer name and mobile', () => {

@@ -56,6 +56,16 @@ const isEnabled = async () => {
   return (usage?.costUsd || 0) < env.REX_MONTHLY_BUDGET_USD;
 };
 
+// Two requests on one chat (two tabs, a reopened panel): the older save loses with a 409, not a 500.
+const saveLead = async (lead) => {
+  try {
+    await lead.save();
+  } catch (error) {
+    if (error?.name !== 'VersionError') throw error;
+    throw new ApiError(StatusCodes.CONFLICT, 'Yeh chat abhi update hui hai. Please page refresh karke dobara bhejiye.');
+  }
+};
+
 const findLead = async (sessionId) => {
   const lead = typeof sessionId === 'string' && sessionId ? await ChatLead.findOne({ sessionId }) : null;
   if (!lead) throw new ApiError(StatusCodes.NOT_FOUND, 'Chat not found');
@@ -97,21 +107,26 @@ export const getChatSession = asyncHandler(async (req, res) => {
   });
 });
 
+// Filed once a valid email arrives, then kept up to date as the chat adds the name, requirement and so on.
 const fileEmployerEnquiry = async (lead, employer) => {
-  if (lead.contactMessageId || !emailSchema.safeParse(employer?.email).success) return;
+  if (!emailSchema.safeParse(employer?.email).success) return;
+  const details = {
+    name: employer.name || 'Rex chat visitor',
+    email: employer.email,
+    mobile: employer.mobile,
+    company: employer.company,
+    message: employer.requirement || 'Employer enquiry via Rex chat',
+  };
   try {
-    const doc = await ContactMessage.create({
-      name: employer.name || 'Rex chat visitor',
-      email: employer.email,
-      mobile: employer.mobile,
-      company: employer.company,
-      message: employer.requirement || 'Employer enquiry via Rex chat',
-      subject: 'Rex chat enquiry',
-      source: 'chatbot',
-    });
+    if (lead.contactMessageId) {
+      await ContactMessage.updateOne({ _id: lead.contactMessageId }, { $set: details });
+      return;
+    }
+    const doc = await ContactMessage.create({ ...details, subject: 'Rex chat enquiry', source: 'chatbot' });
     lead.contactMessageId = doc._id;
   } catch (error) {
-    console.warn('[rex] could not file employer enquiry', error.message);
+    // The name only: a validation message can carry the visitor's email.
+    console.warn('[rex] could not file employer enquiry', error.name);
   }
 };
 
@@ -152,8 +167,8 @@ export const postChatMessage = asyncHandler(async (req, res) => {
     lead.usage.costUsd += turn.usage.costUsd;
   }
   lead.messages.push({ role: 'assistant', text: reply });
-  await lead.save();
 
+  // Count the spend first: the Claude call is paid for even if the chat save fails.
   if (turn) {
     await RexUsage.updateOne(
       { month: istMonthKey() },
@@ -167,6 +182,7 @@ export const postChatMessage = asyncHandler(async (req, res) => {
       { upsert: true },
     );
   }
+  await saveLead(lead);
   ok(res, { reply, canUploadResume: canUploadResume(lead) });
 });
 
@@ -193,8 +209,8 @@ export const postChatResume = asyncHandler(async (req, res) => {
 
   lead.resume = { driveFileId, fileName, mimeType: mimetype, uploadedAt: new Date() };
   lead.purgeAfter = purgeAfterFor({ createdAt: lead.createdAt, hasContact: true });
-  lead.messages.push({ role: 'user', text: `[Resume upload kiya: ${originalname}]` });
+  lead.messages.push({ role: 'user', text: `[Resume upload kiya: ${originalname.slice(0, 100)}]` });
   lead.messages.push({ role: 'assistant', text: RESUME_THANKS });
-  await lead.save();
+  await saveLead(lead);
   ok(res, { reply: RESUME_THANKS, canUploadResume: false });
 });

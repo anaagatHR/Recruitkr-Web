@@ -106,7 +106,7 @@ describe('runRexTurn', () => {
         { type: 'tool_use', id: 'a', name: 'mark_consent_shown', input: {} },
         { type: 'tool_use', id: 'b', name: 'mark_complete', input: {} },
       ] },
-      text('ok'),
+      text('Details RecruitKr recruiters ke saath share honge, /privacy-policy. Mobile number?'),
     ]);
     const r = await runRexTurn({ lead: lead(), userText: 'x', client });
     assert.equal(r.consentShown, true);
@@ -125,6 +125,41 @@ describe('runRexTurn', () => {
     assert.equal(r.failed, false);
     assert.ok(r.reply.includes('/privacy-policy'));
     assert.equal(r.consentShown, true);
+  });
+
+  it('consent counts only when the reply the visitor sees links the policy', async () => {
+    // On Opus 5.5 longer text before a tool call comes back as an empty thinking block.
+    const { client } = fake([
+      { stop_reason: 'tool_use', usage, content: [
+        { type: 'thinking', thinking: '', signature: 's' },
+        { type: 'tool_use', id: 'a', name: 'mark_consent_shown', input: {} },
+      ] },
+      text('Mobile number bataiye?'),
+    ]);
+    const r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.equal(r.failed, false);
+    assert.equal(r.consentShown, false);
+  });
+
+  it('keeps notes from every tool round of one turn', async () => {
+    const { client } = fake([
+      toolUse('save_candidate_details', { ...nulls, notes: 'night shift ok' }, 'a'),
+      toolUse('save_candidate_details', { ...nulls, notes: 'has bike' }, 'b'),
+      text('ok'),
+    ]);
+    const r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.equal(r.patch.fields.notes, 'night shift ok; has bike');
+  });
+
+  it('answers with text already written when the last tool round runs out', async () => {
+    const round = (id) => ({ stop_reason: 'tool_use', usage, content: [
+      { type: 'text', text: 'Theek hai.' },
+      { type: 'tool_use', id, name: 'mark_complete', input: {} },
+    ] });
+    const { client } = fake([round('a'), round('b'), round('c')]);
+    const r = await runRexTurn({ lead: lead(), userText: 'x', client });
+    assert.equal(r.failed, false);
+    assert.ok(r.reply.startsWith('Theek hai.'));
   });
 
   it('failed turn clears consent and complete flags', async () => {

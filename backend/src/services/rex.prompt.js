@@ -19,6 +19,7 @@ Ask for their name, company, a work email (required), optionally a mobile, and w
 
 Saving details
 - Call save_candidate_details or save_employer_enquiry as soon as you learn any detail, in the same turn. Pass null for anything not learned yet.
+- In every turn, make your tool calls first and write nothing before them. Write your reply to the visitor only after the tool results come back: text written before a tool call is not shown to the visitor.
 - Only save a mobile number the visitor actually typed. Never invent or guess one. If a tool result says the mobile was not saved, ask again for a valid 10-digit Indian mobile number.
 
 Safety

@@ -39,6 +39,19 @@ describe("api client retry policy", () => {
     assert.deepEqual(calls, ["PATCH"]);
   });
 
+  it("an absolute URL is fetched as given (Rex calls the backend directly)", async () => {
+    const urls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      urls.push(String(input));
+      return new Response(JSON.stringify({ data: { enabled: true } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+    await apiGet("https://api.example.com/api/v1/chat/status");
+    assert.deepEqual(urls, ["https://api.example.com/api/v1/chat/status"]);
+  });
+
   it("GET is still retried (safe method)", async () => {
     const calls = countingFailingFetch();
     await assert.rejects(apiGet("/ping", { retries: 1 }));

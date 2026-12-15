@@ -20,6 +20,15 @@ export const EMPLOYER_FIELDS = ['name', 'company', 'email', 'mobile', 'requireme
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const MAX_FIELD = 500;
+
+// The model often sends saved notes back, so only parts not already there are added.
+const appendNotes = (current, value) => {
+  const parts = current ? current.split('; ') : [];
+  for (const part of value.split('; ')) if (part && !parts.includes(part)) parts.push(part);
+  return parts.join('; ');
+};
+
 /** Merge a tool patch into saved fields: blanks never clear, notes append. */
 export function mergeFields(current, patch, keys = CANDIDATE_FIELDS) {
   const out = { ...current };
@@ -28,7 +37,7 @@ export function mergeFields(current, patch, keys = CANDIDATE_FIELDS) {
     if (raw === null || raw === undefined) continue;
     const value = String(raw).trim();
     if (!value) continue;
-    out[key] = key === 'notes' && out.notes ? `${out.notes}; ${value}` : value;
+    out[key] = (key === 'notes' ? appendNotes(out.notes, value) : value).slice(0, MAX_FIELD);
   }
   return out;
 }
