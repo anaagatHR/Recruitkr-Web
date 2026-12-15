@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { Application } from '../models/Application.js';
 import { ChatLead } from '../models/ChatLead.js';
+import { OAuthCode } from '../models/OAuthCode.js';
 import { RexUsage } from '../models/RexUsage.js';
 import { env } from './env.js';
 
@@ -96,6 +97,8 @@ export const connectDb = async () => {
     // autoIndex is off in production: the Rex TTL (purgeAfter) and unique indexes need an explicit sync.
     await ChatLead.syncIndexes();
     await RexUsage.syncIndexes();
+    // Google sign-in codes hold tokens: the TTL index must delete unredeemed ones.
+    await OAuthCode.syncIndexes();
     await ensureCrmCollectionIndexes();
 
     console.log('✅ MongoDB connected successfully');

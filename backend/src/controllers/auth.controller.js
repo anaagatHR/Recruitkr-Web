@@ -5,6 +5,7 @@ import { StatusCodes } from 'http-status-codes';
 import { env } from '../config/env.js';
 import { CandidateProfile } from '../models/CandidateProfile.js';
 import { ClientProfile } from '../models/ClientProfile.js';
+import { OAuthCode } from '../models/OAuthCode.js';
 import { Resume } from '../models/Resume.js';
 import { User } from '../models/User.js';
 import { syncCandidateLegacyFields } from '../services/candidateProfile.service.js';
@@ -19,6 +20,7 @@ import {
   signRefreshToken,
   verifyRefreshToken,
 } from '../utils/jwt.js';
+import { signOAuthState, verifyOAuthState } from '../utils/oauth.js';
 import { hashPassword, sanitizeRedirectPath, verifyPassword } from '../utils/security.js';
 
 const parseDurationToMs = (input) => {
@@ -90,9 +92,7 @@ const issueTokensAndPersistRefresh = async (user) => {
 
   user.refreshTokenHash = hashToken(refreshToken);
   user.refreshTokenJti = jti;
-  user.refreshTokenExpiresAt = new Date(
-    Date.now() + parseDurationToMs(env.JWT_REFRESH_EXPIRES),
-  );
+  user.refreshTokenExpiresAt = new Date(Date.now() + parseDurationToMs(env.JWT_REFRESH_EXPIRES));
   await user.save();
 
   return { accessToken, refreshToken };
@@ -132,23 +132,14 @@ const getRoleLabel = (role) => {
 
 const normalizeUrl = (value) => value.replace(/\/$/, '');
 
-const buildOAuthState = ({ role, redirect }) =>
-  Buffer.from(JSON.stringify({ role, redirect }), 'utf8').toString('base64url');
+// Derived key, so a state signature can never double as a JWT signature.
+export const oauthStateSecret = () =>
+  crypto.createHmac('sha256', env.JWT_ACCESS_SECRET).update('oauth-state').digest();
 
-const parseOAuthState = (state) => {
-  if (!state) return {};
-
-  try {
-    const parsed = JSON.parse(Buffer.from(state, 'base64url').toString('utf8'));
-    return {
-      role: parsed?.role === 'client' || parsed?.role === 'candidate' ? parsed.role : undefined,
-      redirect: sanitizeRedirectPath(parsed?.redirect) || undefined,
-    };
-  } catch {
-    return {};
-  }
-};
-
+// The Android app's sign-in return address (app.json "scheme": "recruitkr"). Fixed, never from input.
+const APP_OAUTH_REDIRECT = 'recruitkr://oauth';
+const HEX64 = /^[a-f0-9]{64}$/;
+const PKCE_VERIFIER = /^[A-Za-z0-9_-]{43,128}$/;
 
 const buildFrontendErrorUrl = ({ reason, role, redirect }) => {
   const url = new URL(`${normalizeUrl(env.FRONTEND_URL)}/login`);
@@ -159,12 +150,12 @@ const buildFrontendErrorUrl = ({ reason, role, redirect }) => {
   return url.toString();
 };
 
-const buildGoogleOAuthUrl = ({ role, redirect }) => {
+const buildGoogleOAuthUrl = ({ role, redirect, app, challenge }) => {
   if (!env.GOOGLE_OAUTH_CLIENT_ID || !env.GOOGLE_OAUTH_CLIENT_SECRET) {
     throw new ApiError(StatusCodes.SERVICE_UNAVAILABLE, 'Google login is disabled.');
   }
 
-  const state = buildOAuthState({ role, redirect });
+  const state = signOAuthState({ role, redirect, app, challenge }, oauthStateSecret());
   const callbackUrl =
     env.GOOGLE_OAUTH_REDIRECT_URI ||
     `${normalizeUrl(env.FRONTEND_URL)}/api/v1/auth/google/callback`;
@@ -205,7 +196,10 @@ const exchangeGoogleCode = async (code, redirectUri) => {
     } catch {
       googleCode = '';
     }
-    const error = new ApiError(StatusCodes.BAD_GATEWAY, 'Google sign-in failed during token exchange.');
+    const error = new ApiError(
+      StatusCodes.BAD_GATEWAY,
+      'Google sign-in failed during token exchange.',
+    );
     error.googleCode = googleCode;
     throw error;
   }
@@ -227,7 +221,6 @@ const fetchGoogleProfile = async (accessToken) => {
   return response.json();
 };
 
-
 const ensureProfileForUser = async (user) => {
   if (user.role === 'client') {
     const existing = await ClientProfile.findOne({ userId: user.id }).select('_id').lean();
@@ -247,7 +240,9 @@ const ensureProfileForUser = async (user) => {
 
 const upsertGoogleUser = async ({ email, googleId, role }) => {
   let user = await User.findOne({ email })
-    .select('+passwordHash +refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt +authProvider +authProviderId')
+    .select(
+      '+passwordHash +refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt +authProvider +authProviderId',
+    )
     .exec();
 
   if (user && user.role !== role) {
@@ -323,7 +318,9 @@ export const registerCandidate = asyncHandler(async (req, res) => {
   });
 
   const generatedResumeData =
-    payload.resumeType === 'generated' ? buildGeneratedResumeData(candidateProfile.toObject()) : null;
+    payload.resumeType === 'generated'
+      ? buildGeneratedResumeData(candidateProfile.toObject())
+      : null;
 
   // A resume is optional at registration; only create one when the candidate
   // supplied an uploaded file or asked us to generate one from form details.
@@ -471,30 +468,44 @@ export const login = asyncHandler(async (req, res) => {
 // also hand the frontend a single-use, short-lived code in the success URL,
 // which it exchanges for tokens via a normal body response (like password
 // login, which works in every browser). The tokens never appear in the URL.
-const oauthBootstrapCodes = new Map();
+// The Android app gets the same code via recruitkr://oauth, bound to a PKCE
+// challenge so another app that intercepts the redirect can't redeem it.
 const OAUTH_CODE_TTL_MS = 60_000;
 
-const createOAuthBootstrapCode = ({ accessToken, refreshToken, userId }) => {
+const createOAuthBootstrapCode = async ({
+  accessToken,
+  refreshToken,
+  userId,
+  challenge = null,
+}) => {
   const code = crypto.randomBytes(32).toString('hex');
-  oauthBootstrapCodes.set(code, {
+  await OAuthCode.create({
+    codeHash: hashToken(code),
+    userId: String(userId),
     accessToken,
     refreshToken,
-    userId,
-    expiresAt: Date.now() + OAUTH_CODE_TTL_MS,
+    challenge,
+    expiresAt: new Date(Date.now() + OAUTH_CODE_TTL_MS),
   });
   return code;
 };
 
-const consumeOAuthBootstrapCode = (code) => {
-  const entry = code ? oauthBootstrapCodes.get(code) : null;
-  if (entry) oauthBootstrapCodes.delete(code);
-  if (!entry || entry.expiresAt < Date.now()) return null;
-  return entry;
-};
-
 export const oauthExchange = asyncHandler(async (req, res) => {
   const code = typeof req.body?.code === 'string' ? req.body.code : '';
-  const entry = consumeOAuthBootstrapCode(code);
+  const verifier = req.body?.verifier;
+  const validInput =
+    HEX64.test(code) &&
+    (verifier === undefined || (typeof verifier === 'string' && PKCE_VERIFIER.test(verifier)));
+
+  // Single-use and atomic. An app code only matches with its verifier, a web
+  // code only without one, and a wrong verifier leaves the code in place.
+  const entry = validInput
+    ? await OAuthCode.findOneAndDelete({
+        codeHash: hashToken(code),
+        challenge: verifier ? hashToken(verifier) : null,
+        expiresAt: { $gt: new Date() },
+      }).lean()
+    : null;
 
   if (!entry) {
     throw new ApiError(StatusCodes.UNAUTHORIZED, 'Invalid or expired sign-in code');
@@ -520,13 +531,21 @@ export const oauthExchange = asyncHandler(async (req, res) => {
 });
 
 export const googleStart = asyncHandler(async (req, res) => {
-  const role = req.query.role === "client" ? "client" : "candidate";
-  const redirect = sanitizeRedirectPath(req.query.redirect);
+  // app=1: the Android app, which sends sha256(verifier) and is for candidates only.
+  const app = req.query.app === '1';
+  const challenge = typeof req.query.challenge === 'string' ? req.query.challenge : '';
+  if (app && !HEX64.test(challenge)) {
+    throw new ApiError(StatusCodes.BAD_REQUEST, 'Invalid sign-in request.');
+  }
 
-  const oauthUrl = buildGoogleOAuthUrl({ role, redirect });
+  const role = !app && req.query.role === 'client' ? 'client' : 'candidate';
+  const redirect = app ? '' : sanitizeRedirectPath(req.query.redirect);
 
-  console.info("[oauth] google start", {
+  const oauthUrl = buildGoogleOAuthUrl(app ? { role, app: true, challenge } : { role, redirect });
+
+  console.info('[oauth] google start', {
     role,
+    app,
     hasRedirect: Boolean(redirect),
   });
 
@@ -534,23 +553,23 @@ export const googleStart = asyncHandler(async (req, res) => {
 });
 
 export const googleCallback = asyncHandler(async (req, res) => {
-  const code = typeof req.query.code === "string" ? req.query.code : "";
+  const code = typeof req.query.code === 'string' ? req.query.code : '';
 
-  const { role, redirect } = parseOAuthState(
-    typeof req.query.state === "string" ? req.query.state : "",
-  );
+  const state = verifyOAuthState(req.query.state, oauthStateSecret());
+  const app = state?.app === true && HEX64.test(state.challenge || '');
 
-  const resolvedRole = role || "candidate";
-  const safeRedirect = sanitizeRedirectPath(redirect) || undefined;
+  const resolvedRole = !app && state?.role === 'client' ? 'client' : 'candidate';
+  const safeRedirect = app ? undefined : sanitizeRedirectPath(state?.redirect) || undefined;
 
-  const googleError =
-    typeof req.query.error === "string" ? req.query.error : "";
+  const googleError = typeof req.query.error === 'string' ? req.query.error : '';
 
   const callbackUrl =
     env.GOOGLE_OAUTH_REDIRECT_URI ||
     `${normalizeUrl(env.FRONTEND_URL)}/api/v1/auth/google/callback`;
 
   const failRedirect = (reason) => {
+    if (app) return res.redirect(`${APP_OAUTH_REDIRECT}?error=${encodeURIComponent(reason)}`);
+
     clearAuthCookies(res);
 
     return res.redirect(
@@ -563,24 +582,25 @@ export const googleCallback = asyncHandler(async (req, res) => {
   };
 
   if (googleError) {
-    console.info("[oauth] google callback declined", {
+    console.info('[oauth] google callback declined', {
       error: googleError,
     });
 
-    return failRedirect(
-      googleError === "access_denied" ? "cancelled" : "failed",
-    );
+    return failRedirect(googleError === 'access_denied' ? 'cancelled' : 'failed');
+  }
+
+  // Unsigned (pre-deploy), tampered or older than 10 minutes.
+  if (!state) {
+    console.warn('[oauth] google callback rejected: invalid state');
+    return failRedirect('failed');
   }
 
   if (!code) {
-    return failRedirect("cancelled");
+    return failRedirect('cancelled');
   }
 
-  if (
-    !env.GOOGLE_OAUTH_CLIENT_ID ||
-    !env.GOOGLE_OAUTH_CLIENT_SECRET
-  ) {
-    return failRedirect("disabled");
+  if (!env.GOOGLE_OAUTH_CLIENT_ID || !env.GOOGLE_OAUTH_CLIENT_SECRET) {
+    return failRedirect('disabled');
   }
 
   try {
@@ -588,18 +608,13 @@ export const googleCallback = asyncHandler(async (req, res) => {
 
     const profile = await fetchGoogleProfile(tokenData.access_token);
 
-    const email =
-      typeof profile.email === "string"
-        ? profile.email.trim().toLowerCase()
-        : "";
+    const email = typeof profile.email === 'string' ? profile.email.trim().toLowerCase() : '';
 
-    const googleId =
-      typeof profile.sub === "string"
-        ? profile.sub
-        : "";
+    const googleId = typeof profile.sub === 'string' ? profile.sub : '';
 
-    if (!email || !googleId) {
-      return failRedirect("profile");
+    // An unverified Google email must not sign in to (or take over) the account with that email.
+    if (!email || !googleId || profile.email_verified !== true) {
+      return failRedirect('profile');
     }
 
     const user = await upsertGoogleUser({
@@ -615,10 +630,20 @@ export const googleCallback = asyncHandler(async (req, res) => {
     // frontend bootstraps its session from the cookie via /auth/refresh instead.
     const tokens = await issueTokensAndPersistRefresh(user);
 
+    if (app) {
+      const appCode = await createOAuthBootstrapCode({
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        userId: user.id,
+        challenge: state.challenge,
+      });
+      return res.redirect(`${APP_OAUTH_REDIRECT}?code=${appCode}`);
+    }
+
     setAccessCookie(res, tokens.accessToken);
     setRefreshCookie(res, tokens.refreshToken);
 
-    const bootstrapCode = createOAuthBootstrapCode({
+    const bootstrapCode = await createOAuthBootstrapCode({
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
       userId: user.id,
@@ -626,40 +651,34 @@ export const googleCallback = asyncHandler(async (req, res) => {
 
     const url = new URL(`${normalizeUrl(env.FRONTEND_URL)}/login`);
 
-    url.searchParams.set("oauth", "success");
-    url.searchParams.set("role", user.role);
-    url.searchParams.set("code", bootstrapCode);
+    url.searchParams.set('oauth', 'success');
+    url.searchParams.set('role', user.role);
+    url.searchParams.set('code', bootstrapCode);
 
     if (safeRedirect) {
-      url.searchParams.set("redirect", safeRedirect);
+      url.searchParams.set('redirect', safeRedirect);
     }
 
     return res.redirect(url.toString());
   } catch (error) {
-    console.warn("[oauth] google callback failed", {
+    console.warn('[oauth] google callback failed', {
       message: error instanceof Error ? error.message : String(error),
       googleCode: error?.googleCode,
       oauthReason: error?.oauthReason,
     });
 
-    if (error?.oauthReason === "role_mismatch") {
-      return failRedirect(
-        error.registeredRole === "client"
-          ? "role_client"
-          : "role_candidate",
-      );
+    if (error?.oauthReason === 'role_mismatch') {
+      return failRedirect(error.registeredRole === 'client' ? 'role_client' : 'role_candidate');
     }
 
     const reasonByCode = {
-      redirect_uri_mismatch: "redirect_mismatch",
-      invalid_client: "config",
-      unauthorized_client: "config",
-      invalid_grant: "expired",
+      redirect_uri_mismatch: 'redirect_mismatch',
+      invalid_client: 'config',
+      unauthorized_client: 'config',
+      invalid_grant: 'expired',
     };
 
-    return failRedirect(
-      reasonByCode[error?.googleCode] || "failed",
-    );
+    return failRedirect(reasonByCode[error?.googleCode] || 'failed');
   }
 });
 
@@ -679,7 +698,9 @@ export const refresh = asyncHandler(async (req, res) => {
       .exec();
 
     if (!user || !user.refreshTokenHash || !user.refreshTokenJti) {
-      console.warn('[auth] refresh rejected: missing persisted token state', { userId: payload.sub });
+      console.warn('[auth] refresh rejected: missing persisted token state', {
+        userId: payload.sub,
+      });
       clearAuthCookies(res);
       throw new ApiError(StatusCodes.UNAUTHORIZED, 'Invalid refresh token');
     }
@@ -772,9 +793,7 @@ export const changePassword = asyncHandler(async (req, res) => {
 export const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
 
-  const user = await User.findOne({ email })
-    .select('+resetToken +resetTokenExpire')
-    .exec();
+  const user = await User.findOne({ email }).select('+resetToken +resetTokenExpire').exec();
 
   if (user) {
     // Generate a cryptographically strong token for the reset link and hash it before saving.
@@ -820,7 +839,9 @@ export const resetPassword = asyncHandler(async (req, res) => {
     resetToken: tokenHash,
     resetTokenExpire: { $gt: new Date() },
   })
-    .select('+passwordHash +resetToken +resetTokenExpire +refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt')
+    .select(
+      '+passwordHash +resetToken +resetTokenExpire +refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt',
+    )
     .exec();
 
   if (!user) {

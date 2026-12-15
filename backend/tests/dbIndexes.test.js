@@ -18,6 +18,7 @@ const { connectDb } = await import('../src/config/db.js');
 const { Application } = await import('../src/models/Application.js');
 const { ChatLead } = await import('../src/models/ChatLead.js');
 const { RexUsage } = await import('../src/models/RexUsage.js');
+const { OAuthCode } = await import('../src/models/OAuthCode.js');
 
 describe('connectDb', () => {
   after(() => mock.restoreAll());
@@ -32,11 +33,13 @@ describe('connectDb', () => {
       listCollections: () => ({ toArray: async () => [] }),
       collection: () => ({ createIndex: async () => {} }),
     };
-    for (const model of [Application, ChatLead, RexUsage]) mock.method(model, 'syncIndexes', async () => []);
+    for (const model of [Application, ChatLead, RexUsage, OAuthCode]) mock.method(model, 'syncIndexes', async () => []);
 
     await connectDb();
 
     assert.equal(ChatLead.syncIndexes.mock.calls.length, 1);
     assert.equal(RexUsage.syncIndexes.mock.calls.length, 1);
+    // Google sign-in codes: TTL on expiresAt + unique codeHash.
+    assert.equal(OAuthCode.syncIndexes.mock.calls.length, 1);
   });
 });
