@@ -5,8 +5,9 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.recruitkr.com"
 
 // It used to be a hard-coded list of 66 ObjectIds that went stale as jobs
 // closed; it now lists exactly the live, indexable job pages at their
-// canonical slug URLs. Rendered per request (the CDN caches it for an hour via
-// Cache-Control) so a backend outage during a build can't bake in a 503.
+// canonical slug URLs. Rendered per request (the CDN caches it for 5 minutes via
+// Cache-Control, so a closed job leaves it quickly) and a backend outage during a
+// build can't bake in a 503.
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
@@ -46,7 +47,7 @@ ${urls}
     {
       headers: {
         "Content-Type": "application/xml",
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=300",
       },
     },
   );

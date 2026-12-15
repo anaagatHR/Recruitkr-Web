@@ -8,7 +8,7 @@ import Footer from "@/components/Footer";
 import JobCard from "@/components/job/JobCard";
 import FomoTicker from "@/components/job/FomoTicker";
 import { CITIES, matchCity } from "@/lib/locations";
-import { fetchJobsPage, JOB_TYPES, JOBS_PAGE_SIZE as PAGE_SIZE, parseFilterList, pluralize, WORK_MODES, type Job } from "@/lib/jobs";
+import { fetchJobs, fetchJobsPage, JOB_TYPES, matchesFilter, JOBS_PAGE_SIZE as PAGE_SIZE, parseFilterList, pluralize, WORK_MODES, type Job } from "@/lib/jobs";
 
 export default function JobsScreen({
   initialJobs = [],
@@ -46,6 +46,9 @@ export default function JobsScreen({
   const [hasMore, setHasMore] = useState(initialJobs.length > 0 ? initialHasMore : true);
   const [total, setTotal] = useState<number | undefined>(initialTotal);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** The browser couldn't reach the API either: show a retry, never an empty or demo board. */
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const pageRef = useRef(initialPage);
   const hasMoreRef = useRef(initialJobs.length > 0 ? initialHasMore : true);
   const fetchingRef = useRef(false);
@@ -62,20 +65,29 @@ export default function JobsScreen({
     // Server already provided page 1 — render it instantly, no client refetch.
     if (initialJobs.length > 0) return;
     let active = true;
-    fetchJobsPage(1, PAGE_SIZE).then(({ jobs, hasMore, live, total: apiTotal }) => {
+    setLoading(true);
+    setLoadError(false);
+    // A ?type= / ?mode= view needs the whole board, like the server-rendered one,
+    // so its count matches the homepage category card that linked here.
+    // window.location, not state: useLocation's search is still "" on the first render.
+    const filtered = paramList(window.location.search, "type", JOB_TYPES).length > 0 || paramList(window.location.search, "mode", WORK_MODES).length > 0;
+    const load = filtered
+      ? fetchJobs().then(({ jobs, live }) => ({ jobs, live, hasMore: false, total: jobs.length }))
+      : fetchJobsPage(initialPage, PAGE_SIZE);
+    load.then(({ jobs, hasMore, live, total: apiTotal }) => {
       if (!active) return;
       setJobs(jobs);
-      setTotal(live ? apiTotal : jobs.length);
+      setTotal(apiTotal);
+      setLoadError(!live);
       setLoading(false);
-      const more = live && hasMore;
-      setHasMore(more);
-      hasMoreRef.current = more;
+      setHasMore(hasMore);
+      hasMoreRef.current = hasMore;
     });
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
   const loadMore = useCallback(async () => {
     if (fetchingRef.current || !hasMoreRef.current) return;
@@ -83,7 +95,9 @@ export default function JobsScreen({
     setLoadingMore(true);
     try {
       const next = pageRef.current + 1;
-      const { jobs: more, hasMore: moreLeft, total: apiTotal } = await fetchJobsPage(next, PAGE_SIZE);
+      const { jobs: more, hasMore: moreLeft, total: apiTotal, live } = await fetchJobsPage(next, PAGE_SIZE);
+      // A failed page leaves the "Load more jobs" button in place to retry.
+      if (!live) return;
       pageRef.current = next;
       if (apiTotal) setTotal(apiTotal);
       setJobs((prev) => {
@@ -113,6 +127,8 @@ export default function JobsScreen({
   }, [loadMore, loading, hasMore]);
 
   const isFiltering = Boolean(query.trim() || location.trim() || activeTypes.length || activeModes.length);
+  // The server knows the page count when it rendered the list; after a browser-side load, the total does.
+  const pageCount = totalPages > 1 ? totalPages : Math.ceil((total ?? 0) / PAGE_SIZE);
 
   const toggle = (list: string[], setList: (v: string[]) => void, value: string) =>
     setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
@@ -128,9 +144,7 @@ export default function JobsScreen({
         (job.company ?? "").toLowerCase().includes(q) ||
         (job.skills?.some((s) => s.toLowerCase().includes(q)) ?? false);
       const matchesLocation = !location.trim() || (city ? matchCity([job], city).length > 0 : job.location.toLowerCase().includes(location.trim().toLowerCase()));
-      const matchesType = activeTypes.length === 0 || activeTypes.includes(job.type);
-      const matchesMode = activeModes.length === 0 || activeModes.includes(job.workMode);
-      return matchesQuery && matchesLocation && matchesType && matchesMode;
+      return matchesQuery && matchesLocation && matchesFilter(job, activeTypes, activeModes);
     });
     result = [...result].sort((a, b) =>
       sort === "recent"
@@ -231,6 +245,8 @@ export default function JobsScreen({
               <p className="text-sm text-muted-foreground" aria-live="polite">
                 {loading
                   ? "Loading jobs..."
+                  : loadError
+                    ? "Jobs couldn't be loaded"
                   : isFiltering
                     ? `${pluralize(filtered.length, "job")} match your filters`
                     : hasMore && total && total > filtered.length
@@ -257,9 +273,20 @@ export default function JobsScreen({
                   <div key={i} className="h-56 animate-pulse rounded-2xl border border-border bg-muted/50" />
                 ))}
               </div>
+            ) : loadError ? (
+              <div role="alert" className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
+                <p>We couldn&apos;t load the job board just now. Check your connection and try again.</p>
+                <button
+                  type="button"
+                  onClick={() => setAttempt((n) => n + 1)}
+                  className="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-border bg-card px-6 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary"
+                >
+                  Try again
+                </button>
+              </div>
             ) : filtered.length === 0 && !hasMore ? (
               <div className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
-                No jobs match your filters. Try widening your search.
+                {isFiltering ? "No jobs match your filters. Try widening your search." : "No open jobs right now. New openings are added every week."}
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -295,9 +322,9 @@ export default function JobsScreen({
             )}
             {/* Crawlable pagination: plain <a href> links, so every listing is
                 reachable without JavaScript or the infinite-scroll observer. */}
-            {!isFiltering && totalPages > 1 && (
+            {!isFiltering && pageCount > 1 && (
               <nav aria-label="Job pages" className="flex flex-wrap items-center justify-center gap-2 py-4 text-sm">
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
                   <a
                     key={n}
                     href={n === 1 ? "/jobs" : `/jobs?page=${n}`}

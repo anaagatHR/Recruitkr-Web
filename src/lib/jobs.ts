@@ -1,5 +1,6 @@
 import { apiGet, apiPost } from "@/lib/api";
 import { MAX_PLAUSIBLE_LPA, salaryLabel } from "@/lib/format";
+import { citySlugsFor } from "@/lib/locations";
 
 /**
  * Apply to a job, safely re-sendable. The Idempotency-Key is derived from the
@@ -53,6 +54,8 @@ export type Job = {
   companyId?: string;
   companyLogo?: string;
   location: string;
+  /** Slugs of the /jobs-in-<city> pages this job belongs on (several for a multi-city job). */
+  cities: string[];
   type: JobType;
   workMode: "On-site" | "Hybrid" | "Remote";
   salaryMin?: number;
@@ -77,6 +80,8 @@ export type Job = {
   applicationDeadline?: string;
   /** Backend verdict on whether the Apply button should be live. */
   canApply?: boolean;
+  /** Listing status from the API ("active", "closed", "on-hold"…), when it sends one. */
+  status?: string;
   /**
    * True when the listing carries the minimum a candidate needs to decide:
    * a real company name and a description. Incomplete listings are kept on
@@ -125,6 +130,9 @@ export const isExpired = (job: Pick<Job, "applicationDeadline">) => {
   const days = daysUntilDeadline(job);
   return days !== undefined && days < 0;
 };
+
+/** Closed, filled or on hold in the OS: off the board, and its detail page 404s. */
+export const isClosed = (job: Pick<Job, "status">) => Boolean(job.status) && job.status!.toLowerCase() !== "active";
 
 /** Still taking applications. */
 export const isOpen = (job: Job) => !isExpired(job) && job.canApply !== false;
@@ -279,27 +287,71 @@ const isSeedJob = (job: unknown): job is Job =>
       typeof (job as Job).company === "string",
   );
 
-const normalizeJobType = (value: unknown): JobType => {
-  const raw = asString(value, "Full-time");
-  return JOB_TYPES.find((type) => type.toLowerCase() === raw.toLowerCase()) ?? "Full-time";
+/** An explicit type value ("Full Time", "FULL_TIME", "Intern", "Freelance") as a JobType, or undefined. */
+const typeFromValue = (value: string): JobType | undefined => {
+  const raw = value.toLowerCase().replace(/[_\s]+/g, "-");
+  if (/intern/.test(raw)) return "Internship";
+  if (/part-?time/.test(raw)) return "Part-time";
+  if (/contract|freelanc|temporary/.test(raw)) return "Contract";
+  if (/full-?time|permanent/.test(raw)) return "Full-time";
+  if (/remote|work-from-home|wfh/.test(raw)) return "Remote";
+  return undefined;
 };
 
-const normalizeWorkMode = (value: unknown, workModes?: unknown): Job["workMode"] => {
-  const modes = Array.isArray(workModes) ? workModes.map((mode) => asString(mode).toLowerCase()) : [];
-  if (modes.includes("remote")) return "Remote";
-  if (modes.includes("hybrid")) return "Hybrid";
-
-  const raw = asString(value).toLowerCase();
-  if (raw.includes("remote")) return "Remote";
-  if (raw.includes("hybrid")) return "Hybrid";
-
-  return WORK_MODES.find((mode) => mode.toLowerCase() === raw) ?? "On-site";
+/**
+ * Job type, and whether it was actually stated. The explicit field wins; most
+ * OS postings leave it "Not specified", so the title and description are read
+ * for an unambiguous phrase ("Internship", "part-time", "contract basis").
+ * Otherwise Full-time, flagged as a default (`known: false`).
+ */
+export const jobTypeOf = (fields: { type?: string; title?: string; description?: string }): { type: JobType; known: boolean } => {
+  const stated = typeFromValue(fields.type ?? "");
+  if (stated) return { type: stated, known: true };
+  const title = (fields.title ?? "").toLowerCase();
+  const text = `${title} ${(fields.description ?? "").toLowerCase()}`;
+  if (/\bintern(ship)?s?\b/.test(text)) return { type: "Internship", known: true };
+  if (/\bpart[\s-]?time\b/.test(text)) return { type: "Part-time", known: true };
+  // "contract" alone in a description is too loose ("contract manufacturing"); the title or a fixed phrase is not.
+  if (/\b(contract|contractual|freelance|freelancer)\b/.test(title) || /\b(on contract|contract basis|contractual|freelance)\b/.test(text))
+    return { type: "Contract", known: true };
+  if (/\bfull[\s-]?time\b/.test(text)) return { type: "Full-time", known: true };
+  return { type: "Full-time", known: false };
 };
+
+/**
+ * Work mode, and whether it was actually stated: the explicit field(s) first,
+ * then "remote" / "work from home" / "hybrid" in the location or title (not
+ * the description, where "no work from home" is common). Otherwise On-site.
+ */
+export const workModeOf = (fields: { modes?: string[]; location?: string; title?: string }): { mode: Job["workMode"]; known: boolean } => {
+  const modes = (fields.modes ?? []).map((mode) => mode.toLowerCase());
+  if (modes.some((mode) => /remote|work from home|wfh/.test(mode))) return { mode: "Remote", known: true };
+  if (modes.some((mode) => mode.includes("hybrid"))) return { mode: "Hybrid", known: true };
+  if (modes.some((mode) => /on-?site|office/.test(mode))) return { mode: "On-site", known: true };
+  const text = `${fields.location ?? ""} ${fields.title ?? ""}`.toLowerCase();
+  if (/\b(remote|work from home|wfh)\b/.test(text)) return { mode: "Remote", known: true };
+  if (/\bhybrid\b/.test(text)) return { mode: "Hybrid", known: true };
+  return { mode: "On-site", known: false };
+};
+
+/**
+ * The /jobs?type=…&mode=… filter. The listing, its empty state and the
+ * homepage category counts all use this. A type or mode the posting never
+ * stated (the Full-time / On-site defaults) matches no filter, so a category
+ * count never includes a guess.
+ */
+export const matchesFilter = (
+  job: Pick<Job, "type" | "workMode" | "typeKnown" | "workModeKnown">,
+  types: readonly string[],
+  modes: readonly string[],
+) =>
+  (!types.length || (job.typeKnown !== false && types.includes(job.type))) &&
+  (!modes.length || (job.workModeKnown !== false && modes.includes(job.workMode)));
 
 /** Maps Express /jobs payloads (jobTitle, companyName, _id, …) to the UI Job shape. */
 export function normalizeApiJob(raw: unknown): Job | null {
   if (!raw || typeof raw !== "object") return null;
-  if (isSeedJob(raw)) return { ...raw, isComplete: raw.isComplete ?? true };
+  if (isSeedJob(raw)) return { ...raw, cities: raw.cities ?? citySlugsFor(raw.location), isComplete: raw.isComplete ?? true };
 
   const record = raw as Record<string, unknown>;
   const salary = record.salary && typeof record.salary === "object" ? (record.salary as Record<string, unknown>) : null;
@@ -319,6 +371,21 @@ export function normalizeApiJob(raw: unknown): Job | null {
   const deadline = asString(record.applicationDeadline);
   const isComplete =
     typeof record.isComplete === "boolean" ? record.isComplete : Boolean(company) && description.length >= 40;
+  const location = asString(record.location ?? record.jobLocation, PLACEHOLDER_LOCATION) || PLACEHOLDER_LOCATION;
+  // Normalized OS fields when the API sends them (`cities`, `jobType`, `workMode`), else derived from today's free text.
+  const statedCities = (Array.isArray(record.cities) ? record.cities : [record.cities ?? record.city])
+    .map((city) => asString(city))
+    .filter(Boolean);
+  const { type, known: typeKnown } = jobTypeOf({
+    type: asString(record.jobType ?? record.type ?? record.employmentType ?? record.employment_type ?? record.job_type),
+    title,
+    description,
+  });
+  const { mode: workMode, known: workModeKnown } = workModeOf({
+    modes: list(record.workModes).concat(list([record.workMode ?? record.work_mode])),
+    location,
+    title,
+  });
 
   return {
     id,
@@ -328,13 +395,12 @@ export function normalizeApiJob(raw: unknown): Job | null {
     company,
     companyId: asString(record.companyId) || undefined,
     companyLogo: asString(record.companyLogo) || undefined,
-    location: asString(record.location ?? record.jobLocation, "Location not shared") || "Location not shared",
-    type: normalizeJobType(record.type ?? record.employmentType),
-    workMode: normalizeWorkMode(record.workMode, record.workModes),
-    typeKnown: JOB_TYPES.some((t) => t.toLowerCase() === asString(record.type ?? record.employmentType).toLowerCase()),
-    workModeKnown:
-      (Array.isArray(record.workModes) && record.workModes.length > 0) ||
-      WORK_MODES.some((m) => asString(record.workMode).toLowerCase().includes(m.toLowerCase())),
+    location,
+    cities: citySlugsFor(statedCities.length ? statedCities.join(", ") : location),
+    type,
+    workMode,
+    typeKnown,
+    workModeKnown,
     salaryMin: salaryMin && salaryMin > 0 ? salaryMin : undefined,
     salaryMax: salaryMax && salaryMax > 0 ? salaryMax : undefined,
     experience: asString(record.experience ?? record.experienceRequired, "Not specified") || "Not specified",
@@ -353,6 +419,7 @@ export function normalizeApiJob(raw: unknown): Job | null {
     companyRating: asNumber(record.companyRating),
     applicationDeadline: deadline && Number.isFinite(Date.parse(deadline)) ? deadline : undefined,
     canApply: typeof record.canApply === "boolean" ? record.canApply : undefined,
+    status: asString(record.status) || undefined,
     isComplete,
   };
 };
@@ -388,33 +455,6 @@ export function normalizeApiCompany(raw: unknown): Company | null {
   };
 };
 
-/**
- * Seed data is used as a graceful fallback when the Express backend hasn't yet
- * exposed /jobs and /companies. Once those endpoints exist, the live data wins.
- */
-const seedCompanies: Company[] = [
-  { id: "c1", name: "Nimbus Technologies", sector: "Information Technology", location: "Bengaluru", rating: 4.6, reviews: 1280, openJobs: 14, verified: true, description: "Cloud and SaaS products for global enterprises." },
-  { id: "c2", name: "MediCare Health", sector: "Healthcare", location: "Mumbai", rating: 4.3, reviews: 845, openJobs: 9, verified: true, description: "A fast-growing chain of multi-speciality hospitals." },
-  { id: "c3", name: "FinEdge Capital", sector: "Banking & Finance", location: "Gurugram", rating: 4.1, reviews: 612, openJobs: 7, verified: true, description: "Digital lending and wealth-management solutions." },
-  { id: "c4", name: "RetailNova", sector: "Retail", location: "Delhi", rating: 3.9, reviews: 430, openJobs: 11, description: "Omnichannel retail and quick-commerce." },
-  { id: "c5", name: "BuildWorks Manufacturing", sector: "Manufacturing", location: "Pune", rating: 4.0, reviews: 320, openJobs: 6, verified: true, description: "Precision components for automotive and aerospace." },
-  { id: "c6", name: "SwiftLogix", sector: "Logistics", location: "Hyderabad", rating: 4.2, reviews: 510, openJobs: 8, description: "Tech-driven supply chain and last-mile delivery." },
-];
-
-const now = Date.now();
-const hoursAgo = (h: number) => new Date(now - h * 3600 * 1000).toISOString();
-
-const seedJobs: Job[] = [
-  { id: "j1", title: "Corporate Jobs", company: "Nimbus Technologies", companyId: "c1", location: "Bengaluru", type: "Full-time", workMode: "Hybrid", salaryMin: 18, salaryMax: 32, experience: "4-7 yrs", sector: "Information Technology", skills: ["React", "TypeScript", "Next.js"], description: "Build delightful, high-performance web apps used by millions.", postedAt: hoursAgo(3), applicants: 47, openings: 2, featured: true, companyRating: 4.6, isComplete: true },
-  { id: "j2", title: "Staff Nurse - ICU", company: "MediCare Health", companyId: "c2", location: "Mumbai", type: "Full-time", workMode: "On-site", salaryMin: 4, salaryMax: 7, experience: "2-5 yrs", sector: "Healthcare", skills: ["Critical Care", "Patient Care"], description: "Provide compassionate, expert care in our ICU.", postedAt: hoursAgo(8), applicants: 31, openings: 5, companyRating: 4.3, isComplete: true },
-  { id: "j3", title: "Internship", company: "FinEdge Capital", companyId: "c3", location: "Gurugram", type: "Full-time", workMode: "On-site", salaryMin: 9, salaryMax: 15, experience: "3-6 yrs", sector: "Banking & Finance", skills: ["Risk", "SQL", "Excel"], description: "Own credit-risk models for our digital lending book.", postedAt: hoursAgo(20), applicants: 18, openings: 1, featured: true, companyRating: 4.1, isComplete: true },
-  { id: "j4", title: "Store Manager", company: "RetailNova", companyId: "c4", location: "Delhi", type: "Full-time", workMode: "On-site", salaryMin: 5, salaryMax: 9, experience: "3-8 yrs", sector: "Retail", skills: ["Operations", "Team Lead"], description: "Run a flagship store and lead a 20-person team.", postedAt: hoursAgo(30), applicants: 64, openings: 3, companyRating: 3.9, isComplete: true },
-  { id: "j5", title: "Production Engineer", company: "BuildWorks Manufacturing", companyId: "c5", location: "Pune", type: "Full-time", workMode: "On-site", salaryMin: 6, salaryMax: 11, experience: "2-5 yrs", sector: "Manufacturing", skills: ["CNC", "Lean", "Quality"], description: "Optimise precision manufacturing lines.", postedAt: hoursAgo(46), applicants: 12, openings: 4, companyRating: 4.0, isComplete: true },
-  { id: "j6", title: "Logistics Coordinator", company: "SwiftLogix", companyId: "c6", location: "Hyderabad", type: "Full-time", workMode: "Hybrid", salaryMin: 4, salaryMax: 8, experience: "1-4 yrs", sector: "Logistics", skills: ["Supply Chain", "ERP"], description: "Coordinate last-mile delivery across the south zone.", postedAt: hoursAgo(5), applicants: 22, openings: 6, companyRating: 4.2, isComplete: true },
-  { id: "j7", title: "Workfrom Home", company: "Nimbus Technologies", companyId: "c1", location: "Remote", type: "Internship", workMode: "Remote", salaryMin: 0.3, salaryMax: 0.5, experience: "0-1 yrs", sector: "Information Technology", skills: ["Content", "SEO"], description: "Learn product marketing with a world-class team.", postedAt: hoursAgo(2), applicants: 88, openings: 2, featured: true, companyRating: 4.6, isComplete: true },
-  { id: "j8", title: "Backend Engineer (Node.js)", company: "SwiftLogix", companyId: "c6", location: "Hyderabad", type: "Full-time", workMode: "Remote", salaryMin: 14, salaryMax: 26, experience: "3-6 yrs", sector: "Information Technology", skills: ["Node.js", "Postgres", "AWS"], description: "Scale our delivery platform to 10x volume.", postedAt: hoursAgo(11), applicants: 39, openings: 3, companyRating: 4.2, isComplete: true },
-];
-
 type JobsResponse = { success?: boolean; data?: unknown[] | { jobs?: unknown[] } };
 type CompaniesResponse = { success?: boolean; data?: unknown[] | { companies?: unknown[] } };
 
@@ -436,7 +476,20 @@ const normalizeJobs = (rawJobs: unknown[] | null): Job[] =>
 const normalizeCompanies = (rawCompanies: unknown[] | null): Company[] =>
   (rawCompanies ?? []).map(normalizeApiCompany).filter((company): company is Company => Boolean(company));
 
+/**
+ * `live: false` means the API did not answer (network, timeout, 5xx, or a
+ * Cloudflare challenge page). There is no demo fallback: callers show an error
+ * state, or retry from the browser through the same-origin /api/v1 proxy.
+ */
 export type JobsPage = { jobs: Job[]; total: number; hasMore: boolean; live: boolean };
+
+/**
+ * Every board read skips caches on our side: "no-store" keeps it out of Next's
+ * Data Cache, whose stale entries were served indefinitely whenever a
+ * background refresh failed (the homepage kept build-time counts). The API's
+ * own 30 s memory cache and its Cache-Control bound staleness instead.
+ */
+const BOARD_READ = { retries: 0, cache: "no-store" } as const;
 
 /**
  * Paged fetch for infinite scrolling. The backend `/jobs` endpoint paginates via
@@ -447,11 +500,12 @@ export async function fetchJobsPage(page = 1, limit = 12): Promise<JobsPage> {
   try {
     const res = await apiGet<JobsResponse & { meta?: { page?: number; total?: number; totalPages?: number } }>(
       `/jobs?page=${page}&limit=${limit}`,
-      { retries: 0 },
+      BOARD_READ,
     );
-    const jobs = normalizeJobs(unwrap(res, "jobs"));
-    const meta = res && typeof res === "object" ? res.meta : undefined;
-    if (jobs.length || page > 1) {
+    const rows = unwrap(res, "jobs");
+    if (rows) {
+      const jobs = normalizeJobs(rows);
+      const meta = res && typeof res === "object" ? res.meta : undefined;
       const currentPage = Number(meta?.page) || page;
       const totalPages = Number(meta?.totalPages) || currentPage;
       return {
@@ -462,41 +516,29 @@ export async function fetchJobsPage(page = 1, limit = 12): Promise<JobsPage> {
       };
     }
   } catch {
-    /* fall through to seed */
+    /* not live */
   }
-  return page === 1
-    ? { jobs: seedJobs, total: seedJobs.length, hasMore: false, live: false }
-    : { jobs: [], total: 0, hasMore: false, live: true };
+  return { jobs: [], total: 0, hasMore: false, live: false };
 }
 
 /**
- * The home page has several sections that each need "the jobs" (latest strip,
- * companies-hiring grid, FOMO ticker). Without this they each fired their own
- * `/jobs?limit=50` on mount — the audit saw the identical request twice in the
- * network tab. One in-flight promise is shared and the result is kept for a
- * short window, so a page renders from a single request.
+ * The home page has several sections that each need "the jobs" (hero counts,
+ * latest strip, category counts, companies-hiring grid). One in-flight promise
+ * is shared and kept for a short window, so a page renders from one board read.
+ * It is the whole board (fetchAllJobs), so every count on the page agrees with
+ * the /jobs total. Browser only: on the server each request reads fresh.
  */
 const JOBS_MEMO_TTL_MS = 60_000;
 let jobsMemo: { promise: Promise<{ jobs: Job[]; live: boolean }>; expiresAt: number } | null = null;
 
-async function loadJobsUncached(): Promise<{ jobs: Job[]; live: boolean }> {
-  try {
-    const res = await apiGet<JobsResponse>("/jobs?limit=50", { retries: 0 });
-    const jobs = normalizeJobs(unwrap(res, "jobs"));
-    if (jobs.length) return { jobs, live: true };
-  } catch {
-    /* fall through to seed */
-  }
-  return { jobs: seedJobs, live: false };
-}
-
 export async function fetchJobs(): Promise<{ jobs: Job[]; live: boolean }> {
+  if (typeof window === "undefined") return fetchAllJobs();
   const now = Date.now();
   if (jobsMemo && now < jobsMemo.expiresAt) return jobsMemo.promise;
 
-  const promise = loadJobsUncached().then((result) => {
-    // A failed request (seed fallback) must not be memoised for a minute —
-    // the next section to mount should get a fresh attempt.
+  const promise = fetchAllJobs().then((result) => {
+    // A failed request must not be memoised for a minute — the next section
+    // to mount should get a fresh attempt.
     if (!result.live) jobsMemo = null;
     return result;
   });
@@ -513,18 +555,19 @@ export function invalidateJobsMemo() {
 export const homepageEligible = (job: Job) => job.isComplete && !isExpired(job) && job.canApply !== false;
 
 /**
- * Every live job, paged until the backend says there are no more.
+ * Every live job, paged until the backend says there are no more. Used where
+ * a count or a filtered view needs the whole board: the sitemaps, city pages,
+ * /jobs?type=…, the homepage counts. `live` is false (and `jobs` empty) when
+ * the first page failed; callers show an error state, never a fake board.
  *
- * `fetchJobs()` asks for one page of 50 and is right for a home-page strip, but
- * the sitemap has to list *all* of them or the roles past the 50th never get
- * crawled. `live` is false when the first page failed and the seed listings
- * came back instead — callers that publish URLs must check it, because those
- * eight jobs are fictional and their detail pages don't exist.
+ * shortcut: filtering happens here, over the full list (64 jobs today, 2
+ * requests). If the board grows into the thousands, move the city/type/mode
+ * filters into GET /jobs so these views paginate server-side.
  *
  * PAGE_SIZE must not exceed the backend's cap. `listJobsQuerySchema` declares
  * `limit: …max(50)` (backend/src/schemas/job.schema.js), so asking for 100
  * fails validation with a 400 — which this module treats as "API unreachable"
- * and answers with seed data. That silently emptied the sitemap of every job
+ * and treats as "not live". That silently emptied the sitemap of every job
  * URL, because the sitemap skips job routes whenever `live` is false.
  *
  * PAGE_CAP is a runaway guard, not a business limit: raise it if the board ever
@@ -563,6 +606,8 @@ export async function fetchAllJobs(): Promise<{ jobs: Job[]; live: boolean }> {
       const batch = await Promise.all(
         pages.slice(i, i + CONCURRENCY).map((page) => fetchJobsPage(page, PAGE_SIZE)),
       );
+      // A failed page would silently shrink every count and the sitemap: all or nothing.
+      if (batch.some((result) => !result.live)) return { jobs: [], live: false };
       batch.forEach((result) => all.push(...result.jobs));
     }
   } else {
@@ -574,6 +619,7 @@ export async function fetchAllJobs(): Promise<{ jobs: Job[]; live: boolean }> {
     while (hasMore && page < PAGE_CAP) {
       page += 1;
       const next = await fetchJobsPage(page, PAGE_SIZE);
+      if (!next.live) return { jobs: [], live: false };
       if (!next.jobs.length) break;
       all.push(...next.jobs);
       hasMore = next.hasMore;
@@ -603,9 +649,10 @@ export type JobResult = { job: Job | null; live: boolean };
 
 export async function fetchJobResult(id: string): Promise<JobResult> {
   try {
-    const res = await apiGet<{ success?: boolean; data?: unknown }>(`/jobs/${id}`, { retries: 0 });
+    const res = await apiGet<{ success?: boolean; data?: unknown }>(`/jobs/${id}`, BOARD_READ);
     const job = normalizeApiJob(res?.data);
-    if (job) return { job, live: true };
+    // Closed, on hold or past its deadline: off the board, so its page answers like a deleted one (404).
+    if (job) return { job: isClosed(job) || isExpired(job) ? null : job, live: true };
     /* 200 with an unusable body — fall through to the list scan */
   } catch (error) {
     const status = (error as { status?: number })?.status;
@@ -623,7 +670,7 @@ export async function fetchJobResult(id: string): Promise<JobResult> {
     /* fall through */
   }
 
-  return { job: seedJobs.find((job) => job.id === id) ?? null, live: false };
+  return { job: null, live: false };
 }
 
 export async function fetchJob(id: string): Promise<Job | null> {
@@ -633,12 +680,9 @@ export async function fetchJob(id: string): Promise<Job | null> {
 export async function fetchCompanies(): Promise<{ companies: Company[]; live: boolean }> {
   try {
     const res = await apiGet<CompaniesResponse>("/companies", { retries: 0 });
-    const companies = normalizeCompanies(unwrap(res, "companies"));
-    if (companies.length) return { companies, live: true };
+    return { companies: normalizeCompanies(unwrap(res, "companies")), live: true };
   } catch {
-    /* fall through to seed */
+    // The API has no /companies route today, so company pages show "not found" rather than demo employers.
+    return { companies: [], live: false };
   }
-  return { companies: seedCompanies, live: false };
 }
-
-export { seedJobs, seedCompanies };

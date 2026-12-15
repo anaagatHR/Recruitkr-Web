@@ -108,6 +108,13 @@ const envSchema = z.object({
     (value) => ['true', '1', 'yes'].includes(String(emptyToUndefined(value) ?? '').toLowerCase()),
     z.boolean(),
   ),
+  // The public board lists only the OS `jobs` collection, so its count matches
+  // the OS Job Openings page. "true" also lists the legacy `openings` docs and
+  // client-posted `jobrequirements`, as before.
+  PUBLIC_BOARD_LEGACY_SOURCES: z.preprocess(
+    (value) => ['true', '1', 'yes'].includes(String(emptyToUndefined(value) ?? '').toLowerCase()),
+    z.boolean(),
+  ),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -92,6 +92,8 @@ type ApiOptions = {
   onRetry?: (context: ApiRetryContext) => void;
   /** Cancels the request (e.g. a superseded query); an aborted request is never retried. */
   signal?: AbortSignal;
+  /** fetch cache mode. On the server "no-store" also keeps the response out of Next's Data Cache. */
+  cache?: RequestCache;
 };
 
 type ApiHelperOptions = boolean | Omit<ApiOptions, "method" | "body">;
@@ -312,11 +314,16 @@ export const apiRequest = async <T>(path: string, options: ApiOptions = {}): Pro
     retries: requestedRetries = DEFAULT_RETRIES,
     onRetry,
     signal,
+    cache,
   } = options;
   const retries = RETRYABLE_METHODS.has(method) ? requestedRetries : 0;
 
   const session = getSession();
   const authHeader = auth && session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {};
+  // Server renders on Vercel are challenged by Cloudflare's bot protection in
+  // front of the API. A Cloudflare WAF rule that skips the challenge when this
+  // header carries the shared secret lets them through. Server-only env var.
+  const ssrKey = typeof window === "undefined" ? process.env.API_SSR_KEY?.trim() : undefined;
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const isAbsoluteApiPath = path.startsWith("/api/");
   const url = isAbsoluteApiPath ? `${API_ROOT}${path}` : `${API_BASE}${path}`;
@@ -329,9 +336,11 @@ export const apiRequest = async <T>(path: string, options: ApiOptions = {}): Pro
       headers: {
         ...(isFormData ? {} : { "Content-Type": "application/json" }),
         ...authHeader,
+        ...(ssrKey ? { "X-RecruitKr-SSR": ssrKey } : {}),
         ...headers,
       },
       body: body ? (isFormData ? (body as FormData) : JSON.stringify(body)) : undefined,
+      ...(cache ? { cache } : {}),
     },
     timeoutMs,
     retries,

@@ -1,22 +1,10 @@
-﻿import type { Metadata } from "next";
-import { buildMetadata } from "@/lib/seo";
-import { fetchCompanies } from "@/lib/jobs";
-import CompanyDetailScreen from "@/screens/CompanyDetailScreen";
+﻿import { notFound } from "next/navigation";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
-  const { companies } = await fetchCompanies();
-  const company = companies.find((c) => c.id === params.id);
-  if (!company) {
-    return buildMetadata({ title: "Company", description: "View this company on RecruitKr.", path: `/companies/${params.id}` });
-  }
-  return buildMetadata({
-    title: `${company.name} - Reviews, Ratings & Jobs`,
-    description: `${company.name} is rated ${company.rating}/5 from ${company.reviews} reviews. ${company.openJobs} open jobs in ${company.sector}. ${company.description}`,
-    path: `/companies/${params.id}`,
-    keywords: [company.name, company.sector, "reviews", "ratings", "jobs"],
-  });
-}
-
+/**
+ * There is no company API (GET /api/v1/companies 404s), so these pages only
+ * ever showed the demo employers (/companies/c1…c6). Every URL here is a 404
+ * until a real company directory exists.
+ */
 export default function Page() {
-  return <CompanyDetailScreen />;
+  notFound();
 }

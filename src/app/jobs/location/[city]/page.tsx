@@ -5,37 +5,30 @@ import { notFound } from "next/navigation";
 import { MapPin } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import JobCard from "@/components/job/JobCard";
+import CityOpenings from "@/components/job/CityOpenings";
 import { buildMetadata } from "@/lib/seo";
-import { fetchAllJobs, isOpen, jobPath, pluralize, type Job } from "@/lib/jobs";
-import { CITIES, cityHeading, cityPath, getCity, matchCity, MIN_INDEXABLE_CITY_ROLES, type City } from "@/lib/locations";
+import { fetchAllJobs, jobPath, pluralize } from "@/lib/jobs";
+import { CITIES, cityBoard, cityHeading, cityPath, getCity, matchCity, MIN_INDEXABLE_CITY_ROLES, type City } from "@/lib/locations";
 import { services } from "@/lib/services";
 
 /**
  * Served at /jobs-in-<city> via the rewrite in next.config.mjs; this route's
  * own URL (/jobs/location/<city>) 301s there, so it never competes with it.
  */
-export const revalidate = 600;
+// Rendered per request (the board read is no-store), so a job closed in the OS
+// leaves this page as soon as the API's own short cache does.
+export const dynamic = "force-dynamic";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.recruitkr.com";
-const MAX_LISTED = 30;
 
 type Props = { params: Promise<{ city: string }> | { city: string } };
 
 const cityOf = async (params: Props["params"]) => getCity((await Promise.resolve(params))?.city || "");
 
-/** Open jobs, fetched once per request for both metadata and page. */
-const loadOpenJobs = cache(async (): Promise<Job[]> => {
-  try {
-    const { jobs, live } = await fetchAllJobs();
-    // Seed fallback jobs are fictional; never list them as real openings.
-    return live ? jobs.filter(isOpen) : [];
-  } catch {
-    return []; // backend down: the page still renders its city content
-  }
-});
+/** The board, fetched once per request for both metadata and page; `live: false` when the API didn't answer. */
+const loadBoard = cache(() => fetchAllJobs().catch(() => ({ jobs: [], live: false })));
 
-const cityRoles = async (city: City) => matchCity(await loadOpenJobs(), city);
+const cityRoles = async (city: City) => matchCity((await loadBoard()).jobs, city);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const city = await cityOf(params);
@@ -52,7 +45,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // crawlable (footer-linked, `follow`) but out of the index until the city
     // has substance. Flips back automatically as jobs are posted. The sitemap
     // applies the same threshold.
-    noindex: (await cityRoles(city)).length < MIN_INDEXABLE_CITY_ROLES,
+    // With the API unreachable the count is unknown: noindex rather than risk a thin page.
+    noindex: !(await loadBoard()).live || (await cityRoles(city)).length < MIN_INDEXABLE_CITY_ROLES,
   });
 }
 
@@ -60,12 +54,10 @@ export default async function Page({ params }: Props) {
   const city = await cityOf(params);
   if (!city) notFound();
 
-  const open = await loadOpenJobs();
-  const matched = await cityRoles(city);
-  const listed = matched.slice(0, MAX_LISTED);
-  // An empty city still links to real jobs, so the page is never a dead end —
-  // but below the city's own content, never as the main thing on the page.
-  const fallback = matched.length ? [] : open.slice(0, 6);
+  const { jobs, live } = await loadBoard();
+  const matched = matchCity(jobs, city);
+  const board = live ? cityBoard(jobs, city.slug) : null;
+  const listed = board?.listed ?? [];
   const heading = cityHeading(city);
 
   // Only real listings for this city; never the cross-site fallback.
@@ -86,26 +78,8 @@ export default async function Page({ params }: Props) {
 
   const relatedServices = services.filter((s) => s.cities.includes(city.slug)).slice(0, 4);
 
-  const openings = (listed.length > 0 || fallback.length > 0) && (
-    <section aria-labelledby="openings" className="container mx-auto px-4 py-10">
-      <h2 id="openings" className="text-xl font-bold">
-        {listed.length ? "Current openings" : "Latest openings across RecruitKr"}
-      </h2>
-      {!listed.length && (
-        <p className="mt-1 text-sm text-muted-foreground">These roles are in other cities or open to candidates anywhere.</p>
-      )}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {(listed.length ? listed : fallback).map((job) => (
-          <JobCard key={job.id} job={job} headingLevel={3} />
-        ))}
-      </div>
-      <p className="mt-6 text-sm">
-        <Link href="/jobs" className="font-semibold text-primary hover:underline">
-          Browse all jobs on RecruitKr →
-        </Link>
-      </p>
-    </section>
-  );
+  // board null: the API was unreachable from the server and the browser loads it.
+  const openings = <CityOpenings slug={city.slug} initial={board} />;
 
   const market = (
     <section aria-labelledby="market" className="border-t border-border bg-muted/10">
@@ -179,16 +153,18 @@ export default async function Page({ params }: Props) {
             </span>
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{heading}</h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-              {matched.length
-                ? `${pluralize(matched.length, "open role")} from verified employers. Applying is always free.`
-                : `No open roles in ${city.name} right now. New openings are added every week.`}
+              {!live
+                ? `Openings in ${city.name} from verified employers. Applying is always free.`
+                : matched.length
+                  ? `${pluralize(matched.length, "open role")} from verified employers. Applying is always free.`
+                  : `No open roles in ${city.name} right now. New openings are added every week.`}
             </p>
           </div>
         </section>
 
         {/* A city with roles leads with them; an empty one leads with its own
             market content and shows the cross-site fallback after it. */}
-        {matched.length ? (
+        {matched.length || !live ? (
           <>
             {openings}
             {market}

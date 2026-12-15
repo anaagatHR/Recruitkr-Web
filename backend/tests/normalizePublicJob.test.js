@@ -98,10 +98,31 @@ describe('normalizePublicJob — deadlines', () => {
 });
 
 describe('public cache header', () => {
-  it('is a CDN-cacheable, stale-while-revalidate policy', () => {
+  it('is CDN-cacheable but keeps a closed job on the edge for under 5 minutes', () => {
     assert.match(PUBLIC_CACHE_HEADER, /public/);
-    assert.match(PUBLIC_CACHE_HEADER, /s-maxage=300/);
-    assert.match(PUBLIC_CACHE_HEADER, /stale-while-revalidate=600/);
+    const seconds = (name) => Number(PUBLIC_CACHE_HEADER.match(new RegExp(`${name}=(\\d+)`))[1]);
+    // 30 s in-memory cache + edge freshness + stale window + browser copy.
+    assert.ok(30 + seconds('s-maxage') + seconds('stale-while-revalidate') + seconds('max-age') <= 300);
+  });
+});
+
+describe('normalizePublicJob — normalized OS fields', () => {
+  it('passes through cities, work_mode and status', () => {
+    const job = normalizePublicJob({
+      _id: 'x', jobTitle: 'Dev', jobLocation: 'Adarsh Nagar, Jaipur', cities: ['Jaipur', ' Kota '],
+      employment_type: 'Internship', work_mode: 'Remote', status: 'on-hold',
+    });
+    assert.deepEqual(job.cities, ['Jaipur', 'Kota']);
+    assert.equal(job.employmentType, 'Internship');
+    assert.equal(job.workMode, 'Remote');
+    assert.equal(job.status, 'on-hold');
+  });
+
+  it('defaults to no cities and an active status for older documents', () => {
+    const job = normalizePublicJob({ _id: 'x', jobTitle: 'Dev' });
+    assert.deepEqual(job.cities, []);
+    assert.equal(job.workMode, '');
+    assert.equal(job.status, 'active');
   });
 });
 

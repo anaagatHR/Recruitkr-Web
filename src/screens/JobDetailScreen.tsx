@@ -143,7 +143,7 @@ export default function JobDetailScreen({ initialJob = null, related = [] }: { i
         <Navbar />
         <main id="main">
         <div className="container mx-auto px-4 pb-20 pt-32 text-center">
-          <h1 className="font-heading text-2xl font-bold">Job not found</h1>
+          <h1 className="font-heading text-2xl font-bold">This job is closed or no longer available</h1>
           <Link to="/jobs" className="mt-4 inline-block text-primary hover:underline">
             Browse all jobs
           </Link>
@@ -202,21 +202,13 @@ export default function JobDetailScreen({ initialJob = null, related = [] }: { i
                 )}
               </div>
               <h1 className="mt-3 font-heading text-2xl font-bold sm:text-3xl">{job.title}</h1>
-              {job.companyId ? (
-                <Link
-                  to={`/companies/${job.companyId}`}
-                  className="mt-1 inline-flex items-center gap-2 text-base text-muted-foreground hover:text-primary"
-                >
-                  <Building2 size={16} /> {company}
-                </Link>
-              ) : (
-                <p className={`mt-1 inline-flex items-center gap-2 text-base text-muted-foreground ${hasCompany ? "" : "italic"}`}>
-                  <Building2 size={16} /> {company}
-                  {!hasCompany && (
-                    <span className="not-italic text-xs text-muted-foreground/80">(employer name shared after shortlisting)</span>
-                  )}
-                </p>
-              )}
+              {/* Plain text: there are no company pages (no company API). */}
+              <p className={`mt-1 inline-flex items-center gap-2 text-base text-muted-foreground ${hasCompany ? "" : "italic"}`}>
+                <Building2 size={16} /> {company}
+                {!hasCompany && (
+                  <span className="not-italic text-xs text-muted-foreground/80">(employer name shared after shortlisting)</span>
+                )}
+              </p>
               {job.companyRating != null && <StarRating value={job.companyRating} className="mt-2" />}
 
               <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
@@ -233,8 +225,9 @@ export default function JobDetailScreen({ initialJob = null, related = [] }: { i
                         : `Closes in ${pluralize(closesIn, "day")}`}
                   </span>
                 )}
-                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80">{job.type}</span>
-                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80">{job.workMode}</span>
+                {/* Only what the posting states: no invented "Full-time" / "On-site". */}
+                {job.typeKnown !== false && <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80">{job.type}</span>}
+                {job.workModeKnown !== false && <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80">{job.workMode}</span>}
               </div>
             </div>
 

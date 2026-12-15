@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { buildMetadata } from "@/lib/seo";
 import Index from "@/screens/Index";
 import HeroSection, { HERO_PHOTOS } from "@/components/HeroSection";
-import { fetchJobs, isOpen } from "@/lib/jobs";
-import { fetchSiteStats } from "@/lib/siteStats";
 
 /**
  * The marketing home page, served at `/` itself. It briefly lived at /home
@@ -11,7 +9,9 @@ import { fetchSiteStats } from "@/lib/siteStats";
  * Google; /home now 301s here (next.config.mjs).
  */
 
-// ISR: the hero's counts and the "just posted" strip are real data baked into the HTML, refreshed every 5 minutes.
+// ISR for the page shell (Site Studio copy). Job data is not baked in: the hero
+// counts, the "just posted" strip and the category counts load in the browser
+// from the live board, because a stale server snapshot outlived closed jobs.
 export const revalidate = 300;
 
 const OG_IMAGE = "/images/hero/recruitkr-og-1200x630.jpg";
@@ -48,12 +48,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function Page() {
-  const [stats, board] = await Promise.all([
-    fetchSiteStats(),
-    fetchJobs().catch(() => ({ jobs: [], live: false })),
-  ]);
-  // Seed fallback jobs are fictional: never count or list them as real openings.
-  const jobs = board.live ? board.jobs : [];
-  return <Index hero={<HeroSection stats={stats} jobs={jobs.filter(isOpen)} />} latestJobs={board.live ? jobs : undefined} />;
+export default function Page() {
+  return <Index hero={<HeroSection />} />;
 }

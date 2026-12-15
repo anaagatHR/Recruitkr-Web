@@ -5,12 +5,11 @@ import { buildMetadata } from "@/lib/seo";
 import {
   fetchAllJobs,
   fetchJobsPage,
-  isOpen,
   JOB_TYPES,
   JOBS_PAGE_SIZE,
+  matchesFilter as matches,
   parseFilterList,
   WORK_MODES,
-  type Job,
 } from "@/lib/jobs";
 import { CITIES, cityHeading, cityPath, matchCity } from "@/lib/locations";
 import JobsScreen from "@/screens/JobsScreen";
@@ -36,14 +35,12 @@ const filterOf = (sp: SearchParams) => {
   return { types, modes, path: `/jobs?${query}`, label: [...types, ...modes].join(" · ") };
 };
 
-const matches = (job: Job, types: string[], modes: string[]) =>
-  (!types.length || types.includes(job.type)) && (!modes.length || modes.includes(job.workMode));
-
-/** All open jobs, once per request (metadata and page both need them). */
-const loadOpenJobs = cache(async () => {
-  const { jobs, live } = await fetchAllJobs();
-  return { jobs: live ? jobs.filter(isOpen) : jobs, live };
-});
+/**
+ * The whole board, once per request (metadata and page both need it). The
+ * same set the unfiltered /jobs total and the homepage counts are taken from,
+ * so a category's count and its page always agree.
+ */
+const loadOpenJobs = cache(fetchAllJobs);
 
 const DESCRIPTION =
   "Browse verified job openings across India. Search jobs by role, location, salary, experience, and work mode. Apply online for free with RecruitKr.";
@@ -87,8 +84,10 @@ export default async function Page({ searchParams }: Props) {
 
   if (filter) {
     const { jobs, live } = await loadOpenJobs();
+    // API unreachable from the server: the browser loads the board through the /api/v1 proxy instead.
+    if (!live) return <JobsScreen />;
     const found = jobs.filter((job) => matches(job, filter.types, filter.modes));
-    if (found.length || !live) {
+    if (found.length) {
       return <JobsScreen initialJobs={found} initialHasMore={false} initialTotal={found.length} />;
     }
     // Empty filter: 200 with a real empty state (the homepage links here).
@@ -108,13 +107,15 @@ export default async function Page({ searchParams }: Props) {
   const page = pageOf(sp);
   const { jobs, hasMore, live, total } = await fetchJobsPage(page, JOBS_PAGE_SIZE);
   if (live && page > 1 && jobs.length === 0) notFound();
+  // Not live: render the shell; the browser fetches this page itself and shows an error state if that fails too.
+  if (!live) return <JobsScreen initialPage={page} />;
   return (
     <JobsScreen
       initialJobs={jobs}
-      initialHasMore={live && hasMore}
-      initialTotal={live ? total : jobs.length}
+      initialHasMore={hasMore}
+      initialTotal={total}
       initialPage={page}
-      totalPages={live ? Math.max(1, Math.ceil(total / JOBS_PAGE_SIZE)) : 1}
+      totalPages={Math.max(1, Math.ceil(total / JOBS_PAGE_SIZE))}
     />
   );
 }

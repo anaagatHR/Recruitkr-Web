@@ -19,13 +19,9 @@ import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
  * It renders nothing when there are no jobs, so a quiet board shows an honest
  * gap rather than a placeholder wall.
  *
- * It also renders nothing when `fetchJobs()` reports `live: false`. That flag
- * means the request failed and the caller is being handed `seedJobs` — eight
- * fictional listings from six invented companies (Nimbus Technologies,
- * FinEdge Capital and friends). Those are fine as a demo job grid, but this
- * section states "every employer below has at least one live opening", and
- * naming made-up companies under that sentence would be a straightforwardly
- * false claim about who is hiring. Better to show nothing.
+ * It also renders nothing when `fetchJobs()` reports `live: false` (the
+ * request failed): this section states "every employer below has at least one
+ * live opening", so it only ever names employers from the live board.
  */
 
 const NAVY = "#264a7f";
@@ -144,8 +140,7 @@ export default function TopCompanies() {
     let active = true;
     fetchJobs()
       .then(({ jobs: allJobs, live }) => {
-        // `live: false` means the API call failed and these are the fictional
-        // seed listings — treat that as "no companies", not as data.
+        // `live: false` means the API call failed: "no companies", not data.
         if (active) setJobs(live ? allJobs : []);
       })
       .catch(() => {

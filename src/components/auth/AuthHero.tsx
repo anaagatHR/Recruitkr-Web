@@ -26,9 +26,8 @@ const PROMISES = [
  * Live count of open roles.
  *
  * `null` until the request settles, and it stays `null` when the API is
- * unreachable — `fetchJobsPage` falls back to the fictional seed listings in
- * that case and flags them with `live: false`, so rendering its total would put
- * an invented number on the signup page. The stat is simply omitted instead.
+ * unreachable (`fetchJobsPage` reports `live: false` with a zero total), so
+ * the signup page never shows a made-up number. The stat is simply omitted.
  *
  * Deliberately requests a single row: we want `meta.total`, not the listings,
  * and the auth page should not pay for a full page of job data it never shows.

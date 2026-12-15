@@ -5,6 +5,7 @@ import { useSiteContent } from "@/components/site/SiteContentProvider";
 import { editable } from "@/lib/siteContentCore";
 import { CITIES, cityPath } from "@/lib/locations";
 import { fact } from "@/lib/trackRecord";
+import { useBoard } from "@/components/HeroLive";
 
 /**
  * The hero's words: eyebrow, the one static H1, subhead and the sentence
@@ -74,7 +75,9 @@ function SentenceSelect({ id, name, label, options, defaultValue }: { id: string
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-rk-accent focus-visible:ring-offset-2 focus-visible:ring-offset-rk-canvas";
 
-export default function HeroCopy({ openings }: { openings: number }) {
+export default function HeroCopy() {
+  // The whole board, the same set /jobs counts; 0 (left out) until it has loaded.
+  const openings = useBoard()?.length ?? 0;
   const hero = useSiteContent("home.hero", HERO_DEFAULTS);
   const roles = hero.roles.map((r) => r.name).filter((n): n is string => Boolean(n));
   const roleOptions = (roles.length ? roles : ROLES).map((r) => ({ value: r, label: r }));

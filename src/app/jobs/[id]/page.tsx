@@ -17,7 +17,8 @@ import {
 import { jobPostingJsonLd } from "@/lib/jobLd";
 import JobDetailScreen from "@/screens/JobDetailScreen";
 
-export const revalidate = 600;
+// Rendered per request (the job read is no-store): a job closed or deleted in the OS 404s here within the API's short cache.
+export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> | { id: string } };
 
@@ -39,9 +40,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const company = displayCompany(job);
   const city = job.location && job.location !== PLACEHOLDER_LOCATION ? job.location : "India";
   const experience = formatExperience(job.experience);
+  const kind = [job.typeKnown !== false && job.type, job.workModeKnown !== false && job.workMode].filter(Boolean).join(", ");
   return buildMetadata({
     title: `${job.title} – ${company} | Jobs in ${city}`,
-    description: `${job.title} (${job.type}, ${job.workMode}) in ${city}.${experience ? ` ${experience}.` : ""} Apply now on RecruitKr.`,
+    description: `${job.title}${kind ? ` (${kind})` : ""} in ${city}.${experience ? ` ${experience}.` : ""} Apply now on RecruitKr.`,
     path: jobPath(job),
     keywords: [job.title, ...(job.company ? [job.company] : []), job.sector, ...job.skills],
     // Closed listings, and postings with neither a description nor enough real
@@ -61,7 +63,7 @@ export default async function Page({ params }: Props) {
   if (!job && live) notFound();
   // Old /jobs/<objectid> URLs (and slugs from a since-renamed title) move
   // permanently to the readable slug, so links Google already found keep
-  // their history. Only on a live answer: seed fallback data has no real URL.
+  // their history. Only on a live answer from the API.
   if (job && live && param !== jobSlug(job)) permanentRedirect(jobPath(job));
 
   const related = job && live ? relatedJobs(job, (await loadAllJobs()).jobs) : [];

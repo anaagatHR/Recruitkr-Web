@@ -1,9 +1,6 @@
 /**
- * The portal currently lists jobs mostly in Jaipur; the backend stores a
- * neighborhood (e.g. "Mansarovar") in `location`, not a city name. So we treat
- * Jaipur as the home city: its landing page lists every job, and JobPosting
- * structured data resolves to Jaipur, Rajasthan. Add a real `city` field later
- * to generalize beyond this.
+ * Default locality for JobPosting structured data when a job names no known
+ * city (most postings are Jaipur neighbourhoods such as "Mansarovar").
  */
 export const HOME_CITY = "Jaipur";
 export const HOME_REGION = "Rajasthan";
@@ -32,7 +29,8 @@ export const CITIES: City[] = [
     slug: "jaipur",
     name: "Jaipur",
     region: "Rajasthan",
-    match: ["jaipur"],
+    // Neighbourhoods that only exist in Jaipur, for postings that name the area but not the city.
+    match: ["jaipur", "mansarovar", "malviya nagar", "jagatpura", "c-scheme", "sitapura", "vidhyadhar nagar", "bhankrota", "mahindra world city"],
     intro: [
       "Jaipur is RecruitKr's home market and where most of our live openings are. Rajasthan's capital has grown well beyond tourism: IT and ITES companies run from Mahindra World City and Sitapura, the gems, jewellery and handicraft export trade employs thousands, and new retail, healthcare and education businesses open across Mansarovar, Malviya Nagar, Vaishali Nagar and Jagatpura every year.",
       "Employers here hire freshers and experienced staff alike, from telecallers, sales executives and accountants to software developers, hotel staff and store managers. Our Jaipur recruitment team meets most candidates in person, which is why so many local employers use RecruitKr for their regular hiring.",
@@ -223,15 +221,38 @@ export const cityHeading = (city: City) => city.heading ?? `Jobs in ${city.name}
 
 export const cityPath = (slug: string) => `/jobs-in-${slug}`;
 
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const CITY_PATTERNS = CITIES.map((city) => ({
+  slug: city.slug,
+  // Whole words only: "kota" must not match "Kotputli".
+  pattern: new RegExp(`(^|[^a-z])(${city.match.map(escapeRegExp).join("|")})([^a-z]|$)`),
+}));
+
 /**
- * Jobs for a city landing page. The home city (Jaipur) returns every on-site
- * job, since `location` holds a neighborhood rather than the city name. Other
- * cities match by substring; "remote" also matches the work mode.
+ * Slugs of every city page a free-text location names, in CITIES order.
+ * "Beawar, Ajmer, Kota (Rajasthan)" → ["kota", "ajmer"]; "416-B, Adarsh Nagar,
+ * Jaipur" → ["jaipur"]; a city without a page (Mysore) → [].
  */
-export const matchCity = <T extends { location: string; workMode?: string }>(jobs: T[], city: City): T[] => {
-  if (city.slug === "remote") {
-    return jobs.filter((job) => job.workMode === "Remote" || city.match.some((m) => job.location.toLowerCase().includes(m)));
-  }
-  if (city.name === HOME_CITY) return jobs.filter((job) => job.workMode !== "Remote");
-  return jobs.filter((job) => city.match.some((m) => job.location.toLowerCase().includes(m)));
+export const citySlugsFor = (text: string): string[] => {
+  const lower = (text || "").toLowerCase();
+  return CITY_PATTERNS.filter(({ pattern }) => pattern.test(lower)).map(({ slug }) => slug);
+};
+
+/**
+ * Jobs for a city landing page: those whose `cities` (see normalizeApiJob)
+ * include it. "remote" also takes every job whose work mode is Remote.
+ */
+export const matchCity = <T extends { cities: string[]; workMode?: string }>(jobs: T[], city: City): T[] =>
+  jobs.filter((job) => job.cities.includes(city.slug) || (city.slug === "remote" && job.workMode === "Remote"));
+
+export type CityBoard<T> = { listed: T[]; fallback: T[] };
+
+/**
+ * A city page's openings: its own roles (at most 30), or, when it has none,
+ * the newest roles anywhere so the page is never a dead end.
+ */
+export const cityBoard = <T extends { cities: string[]; workMode?: string }>(jobs: T[], slug: string): CityBoard<T> => {
+  const city = getCity(slug);
+  const matched = city ? matchCity(jobs, city) : [];
+  return { listed: matched.slice(0, 30), fallback: matched.length ? [] : jobs.slice(0, 6) };
 };

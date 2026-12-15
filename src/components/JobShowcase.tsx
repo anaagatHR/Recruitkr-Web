@@ -21,7 +21,9 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { Link } from "@/compat/router";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
-import { countFor, formatJobCount, useSiteStats, type SiteStats } from "@/lib/stats";
+import { formatJobCount } from "@/lib/stats";
+import { useBoard } from "@/components/HeroLive";
+import { JOB_TYPES, matchesFilter, parseFilterList, WORK_MODES, type Job } from "@/lib/jobs";
 
 type RatingCard = {
   title: string;
@@ -32,8 +34,14 @@ type RatingCard = {
   accent: string;
   href: string;
   image: string;
-  /** How to derive this card's count from /stats. */
-  count: (stats: SiteStats) => number;
+};
+
+/** Jobs the card's own link lists: the /jobs?type=…&mode=… page applies exactly this filter to the same board. */
+const countForHref = (jobs: Job[], href: string) => {
+  const query = new URLSearchParams(href.split("?")[1] ?? "");
+  const types = parseFilterList(query.get("type"), JOB_TYPES);
+  const modes = parseFilterList(query.get("mode"), WORK_MODES);
+  return jobs.filter((job) => matchesFilter(job, types, modes)).length;
 };
 
 // Only the three logo colours are used here (navy, green, amber).
@@ -44,17 +52,17 @@ const AMBER = "#e59f56";
 // Each card lands on the jobs list already filtered for its category — the
 // `type` / `mode` params are read by JobsScreen, same as `search`.
 //
-// Counts are LIVE (from /api/v1/stats). They used to be literals — "120+ jobs"
+// Counts are LIVE (the board, counted with the /jobs filter). They used to be literals — "120+ jobs"
 // on a board where that filter returned five — and the mismatch between the
 // badge and the page it opened was the single most trust-damaging thing in the
 // site audit. The badge is simply omitted until the number is known.
 const jobProfiles: RatingCard[] = [
-  { title: "Corporate Jobs", subtitle: "Full-time office roles across sectors", icon: Building2, accent: NAVY, href: "/jobs?type=Full-time", image: "/assets/hero-team-1.webp", count: (s) => countFor(s.byType, "full") },
-  { title: "Work From Home", subtitle: "Remote roles for flexible schedules", icon: Laptop, accent: GREEN, href: "/jobs?mode=Remote", image: "/assets/hero-team-2.webp", count: (s) => countFor(s.byMode, "remote") },
-  { title: "Freelance / Contract", subtitle: "Project-based work for self-starters", icon: Rocket, accent: AMBER, href: "/jobs?type=Contract", image: "/assets/hero-team-3.webp", count: (s) => countFor(s.byType, "contract", "freelance") },
-  { title: "Internship", subtitle: "Paid internships to kick-start your career", icon: GraduationCap, accent: NAVY, href: "/jobs?type=Internship", image: "/images/hero/recruitkr-internship-program.webp", count: (s) => countFor(s.byType, "intern") },
-  { title: "Gig / Part-time", subtitle: "Short-term and side-hustle roles", icon: Clock, accent: GREEN, href: "/jobs?type=Part-time", image: "/assets/hero-bg.jpg", count: (s) => countFor(s.byType, "part") },
-  { title: "All openings", subtitle: "Every live role on the board", icon: Sparkles, accent: AMBER, href: "/jobs", image: "/assets/hero-team-2.webp", count: (s) => s.activeJobs },
+  { title: "Corporate Jobs", subtitle: "Full-time office roles across sectors", icon: Building2, accent: NAVY, href: "/jobs?type=Full-time", image: "/assets/hero-team-1.webp" },
+  { title: "Work From Home", subtitle: "Remote roles for flexible schedules", icon: Laptop, accent: GREEN, href: "/jobs?mode=Remote", image: "/assets/hero-team-2.webp" },
+  { title: "Freelance / Contract", subtitle: "Project-based work for self-starters", icon: Rocket, accent: AMBER, href: "/jobs?type=Contract", image: "/assets/hero-team-3.webp" },
+  { title: "Internship", subtitle: "Paid internships to kick-start your career", icon: GraduationCap, accent: NAVY, href: "/jobs?type=Internship", image: "/images/hero/recruitkr-internship-program.webp" },
+  { title: "Gig / Part-time", subtitle: "Short-term and side-hustle roles", icon: Clock, accent: GREEN, href: "/jobs?type=Part-time", image: "/assets/hero-bg.jpg" },
+  { title: "All openings", subtitle: "Every live role on the board", icon: Sparkles, accent: AMBER, href: "/jobs", image: "/assets/hero-team-2.webp" },
 ];
 
 // `short` is the phone copy. The four stages have to fit one viewport there, so
@@ -328,17 +336,17 @@ function CategoryRail({ cards }: { cards: RatingCard[] }) {
 }
 
 export default function JobShowcase() {
-  const { stats } = useSiteStats();
+  const jobs = useBoard();
   const cards = useMemo<RatingCard[]>(
     () =>
       jobProfiles.map((card) => {
-        if (!stats) return card;
-        const n = card.count(stats);
+        if (!jobs) return card;
+        const n = countForHref(jobs, card.href);
         // A category with nothing live shows no badge rather than "No jobs
         // yet" shouting from the photo corner — the card still links through.
         return { ...card, jobCount: n > 0 ? formatJobCount(n) : undefined };
       }),
-    [stats],
+    [jobs],
   );
   return (
     <section className="bg-white py-14 sm:py-20">

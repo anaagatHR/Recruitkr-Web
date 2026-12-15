@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { fetchAllJobs, isOpen, type Job } from "@/lib/jobs";
+import { fetchAllJobs, type Job } from "@/lib/jobs";
 import { fetchBlogPosts } from "@/lib/blog";
 import { CITIES, cityPath, matchCity, MIN_INDEXABLE_CITY_ROLES } from "@/lib/locations";
 import { services } from "@/lib/services";
@@ -8,15 +8,11 @@ const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.recruitkr.com";
 
 /**
- * Rebuild the sitemap an hour after it is first requested, then again an hour
- * after that, for as long as crawlers keep asking for it.
- *
- * Without this, Next renders /sitemap.xml once at build time and serves that
- * same file forever — a job posted after a deploy would stay out of the sitemap
- * until the next deploy. An hour is well inside Google's recrawl cadence and
- * costs at most 24 job-list fetches a day.
+ * Rendered per request: the board read is no-store, so the city pages listed
+ * here follow the live board (a cached copy could keep listing a city whose
+ * jobs all closed).
  */
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 /**
  * Building the sitemap means paging the whole job board plus the blog, so it is
@@ -93,7 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let jobsLastMod: Date | null = null;
   try {
     const { jobs, live } = await fetchAllJobs();
-    // `live: false` means the API was unreachable and these are seed listings.
+    // `live: false` means the API was unreachable: no job-derived routes then.
     if (live) {
       liveJobs = jobs;
       jobsLastMod = newest(jobs.map((job) => safeDate(job.postedAt)));
@@ -105,8 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // City pages only while they are indexable: the page noindexes itself below
   // MIN_INDEXABLE_CITY_ROLES open roles (same rule, same live count), and a
   // sitemap must not list noindexed URLs. With the backend down, none ship.
-  const openJobs = (liveJobs ?? []).filter(isOpen);
-  const cityRoutes: MetadataRoute.Sitemap = CITIES.map((city) => ({ city, roles: matchCity(openJobs, city) }))
+  const cityRoutes: MetadataRoute.Sitemap = CITIES.map((city) => ({ city, roles: matchCity(liveJobs ?? [], city) }))
     .filter(({ roles }) => roles.length >= MIN_INDEXABLE_CITY_ROLES)
     .map(({ city, roles }) => ({
       url: `${SITE_URL}${cityPath(city.slug)}`,

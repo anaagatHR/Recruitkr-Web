@@ -105,7 +105,8 @@ export function jobPostingJsonLd(job: Job): Record<string, unknown> {
       job.applicationDeadline && Date.parse(job.applicationDeadline) > Date.now()
         ? job.applicationDeadline
         : expiryDate(job.postedAt),
-    employmentType: EMPLOYMENT_TYPE[job.type] ?? "FULL_TIME",
+    // Optional in schema.org; left out rather than guessed when the posting doesn't state it.
+    ...(job.typeKnown !== false ? { employmentType: EMPLOYMENT_TYPE[job.type] ?? "FULL_TIME" } : {}),
     industry: job.sector,
     url: `${SITE_URL}${jobPath(job)}`,
     directApply: true,
@@ -117,7 +118,7 @@ export function jobPostingJsonLd(job: Job): Record<string, unknown> {
     hiringOrganization: {
       "@type": "Organization",
       name: displayCompany(job),
-      sameAs: job.companyId ? `${SITE_URL}/companies/${job.companyId}` : SITE_URL,
+      sameAs: SITE_URL,
       ...(job.companyLogo ? { logo: job.companyLogo } : {}),
     },
     jobLocation: {

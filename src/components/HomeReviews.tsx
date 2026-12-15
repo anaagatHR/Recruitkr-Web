@@ -15,7 +15,7 @@ import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
  *
  * There is no rating data anywhere in the product to draw on: the backend has
  * no review/rating model or endpoint, and the star ratings elsewhere in the app
- * (`seedCompanies` in src/lib/jobs.ts, the `REVIEWS` array in ForEmployers,
+ * (the `REVIEWS` array in ForEmployers,
  * "4.6★" in ForCandidates) are all hardcoded placeholders, not measurements.
  * Copying those here would spread invented numbers, not source them.
  *

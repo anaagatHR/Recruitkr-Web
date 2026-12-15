@@ -554,11 +554,15 @@ export const normalizePublicJob = (job, overrides = {}) => {
     _id: overrides._id || String(job._id),
     jobTitle: firstString(job.jobTitle, job.title, job.role, job.position) || 'Job Opening',
     jobLocation: firstString(job.jobLocation, job.location, job.city, job.job_location) || 'Location not shared',
+    // Normalized OS fields: canonical city names, and "On-site" | "Remote" | "Hybrid".
+    cities: Array.isArray(job.cities) ? job.cities.map((city) => String(city).trim()).filter(Boolean) : [],
+    workMode: firstString(job.workMode, job.work_mode),
+    status: String(overrides.status ?? job.status ?? 'active').trim().toLowerCase(),
     employmentType: firstString(job.employmentType, job.type, job.jobType, job.employment_type) || 'Not specified',
     minCtcLpa,
     maxCtcLpa,
     companyName,
-    openings: job.openings,
+    openings: job.openings ?? job.positions, // the OS writes `positions`
     description,
     department: firstString(job.department, job.category, job.sector, job.industry),
     experienceRequired: pickExperience(job),
@@ -722,7 +726,9 @@ export const loadActiveNormalizedJobs = async () => {
         status: job.status,
       }),
     ),
-  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  ]
+    .filter((job) => env.PUBLIC_BOARD_LEGACY_SOURCES || job.sourceCollection === 'jobs')
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 };
 
 // Push a JobRequirement (Mongoose doc or lean object) into Solr in its normalized
@@ -754,9 +760,11 @@ const syncJobToSolr = (jobDoc, sourceCollection = 'jobRequirements') => {
  * times a day and every hit used to go to MongoDB (the audit measured ~545 ms
  * per listing request with `max-age=0, must-revalidate`). Cloudflare / Vercel
  * honour s-maxage; browsers keep a short private copy. Writes call
- * invalidateJobsCache(), and a 5-minute edge window is the agreed staleness.
+ * invalidateJobsCache(), but the OS writes Mongo directly, so the bound is:
+ * 30 s memory cache + 60 s edge + 120 s stale-while-revalidate + 30 s browser,
+ * under the agreed 5 minutes for a closed job to leave the site.
  */
-export const PUBLIC_CACHE_HEADER = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
+export const PUBLIC_CACHE_HEADER = 'public, max-age=30, s-maxage=60, stale-while-revalidate=120';
 
 const setPublicCache = (res) => {
   res.set('Cache-Control', PUBLIC_CACHE_HEADER);
@@ -930,10 +938,10 @@ export const getPublicJob = asyncHandler(async (req, res) => {
   }
   setPublicCache(res);
 
-  const jobRequirement = await JobRequirement.findOne({
-    _id: jobId,
-    sourceCollection: { $exists: false },
-  }).lean();
+  // Same sources as the board: a job the board doesn't list has no public page.
+  const jobRequirement = env.PUBLIC_BOARD_LEGACY_SOURCES
+    ? await JobRequirement.findOne({ _id: jobId, sourceCollection: { $exists: false } }).lean()
+    : null;
 
   if (jobRequirement) {
     const job = normalizePublicJob(jobRequirement, {
@@ -949,7 +957,7 @@ export const getPublicJob = asyncHandler(async (req, res) => {
   }
 
   const external = await findExternalJobById(jobId);
-  if (external) {
+  if (external && (env.PUBLIC_BOARD_LEGACY_SOURCES || external.collectionName === 'jobs')) {
     const { collectionName, job: externalDoc } = external;
     const job = normalizePublicJob(externalDoc, {
       _id: String(externalDoc._id),
