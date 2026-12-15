@@ -148,6 +148,12 @@ const nextConfig = {
         source: "/uploads/:path*",
         destination: `${crmAssetBase}/uploads/:path*`,
       },
+      // QR codes on documents made in the Business OS open recruitkr.com/verify/<code>;
+      // the page itself is served by the OS (public, rate-limited, minimal fields).
+      {
+        source: "/verify/:code",
+        destination: `${crmAssetBase}/verify/:code`,
+      },
       {
         source: "/jobs-in-:city",
         destination: "/jobs/location/:city",
