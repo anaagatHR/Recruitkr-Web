@@ -104,6 +104,7 @@ const nextConfig = {
     ];
   },
   async redirects() {
+    const crmBase = (process.env.NEXT_PUBLIC_CRM_URL || "http://localhost:8080").replace(/\/$/, "");
     // statusCode 301 rather than `permanent: true` (308): same meaning to
     // Google, but 301 is what Search Console and most SEO tools expect to see.
     // Every destination is a final 200 page, so no chain is longer than one hop.
@@ -117,6 +118,11 @@ const nextConfig = {
       { source: "/intern-login", destination: "/login", statusCode: 301 },
       // /jobs-in-<city> is the canonical city URL (rewritten below to this route).
       { source: "/jobs/location/:city", destination: "/jobs-in-:city", statusCode: 301 },
+      // QR codes on documents made in the Business OS open recruitkr.com/verify/<code> and
+      // land on the OS's verification page. A redirect, not a rewrite: Cloudflare challenges
+      // Vercel's server-side fetch of that page, while a phone's own browser passes.
+      // Temporary, so it can become a rewrite once Cloudflare lets Vercel through.
+      { source: "/verify/:code", destination: `${crmBase}/verify/:code`, permanent: false },
     ];
   },
   async rewrites() {
@@ -147,12 +153,6 @@ const nextConfig = {
       {
         source: "/uploads/:path*",
         destination: `${crmAssetBase}/uploads/:path*`,
-      },
-      // QR codes on documents made in the Business OS open recruitkr.com/verify/<code>;
-      // the page itself is served by the OS (public, rate-limited, minimal fields).
-      {
-        source: "/verify/:code",
-        destination: `${crmAssetBase}/verify/:code`,
       },
       {
         source: "/jobs-in-:city",
