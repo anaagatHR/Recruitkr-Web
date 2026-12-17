@@ -69,8 +69,10 @@ describe('rexLead helpers', () => {
     assert.equal(istMonthKey(new Date('2026-11-30T18:29Z')), '2026-11');
   });
 
-  it('costUsd prices a turn served by a fallback model at Opus 5 rates, never lower', () => {
+  it('costUsd prices Haiku and Opus 5.5 at their rates and any other model high', () => {
     const u = { input_tokens: 1_000_000, output_tokens: 1_000_000 };
+    assert.equal(costUsd(u, 'claude-haiku-5-5'), 0.6);
+    assert.equal(costUsd({ cache_read_input_tokens: 1_000_000, cache_creation_input_tokens: 1_000_000 }, 'claude-haiku-5-5'), 0.135);
     assert.equal(costUsd(u, 'claude-opus-5-5'), 24);
     assert.equal(costUsd(u, 'claude-opus-5'), 30);
   });
@@ -82,7 +84,7 @@ describe('rexLead helpers', () => {
 
   it('costUsd', () => {
     const c = costUsd({ input_tokens: 1_000_000, output_tokens: 100_000, cache_read_input_tokens: 1_000_000 });
-    assert.ok(Math.abs(c - 6.2) < 1e-9);
+    assert.ok(Math.abs(c - 0.16) < 1e-9);
   });
 });
 

@@ -225,9 +225,9 @@ describe('runRexTurn', () => {
     ]);
     await runRexTurn({ lead: l, userText: 'Patna', client });
     const req = reqs[0];
-    assert.equal(req.model, 'claude-opus-5-5');
-    assert.equal(req.fallbacks, 'default');
-    assert.ok(req.betas.includes('server-side-fallback-2026-07-01'));
+    assert.equal(req.model, 'claude-haiku-5-5');
+    // Haiku 5.5 has no server-side fallback: a list of fallbacks is a 400.
+    assert.equal(req.fallbacks, undefined);
     assert.equal(req.output_config.effort, 'low');
     assert.ok(req.tools.every((t) => t.strict === true && t.input_schema.additionalProperties === false));
     assert.equal(req.tool_choice, undefined);

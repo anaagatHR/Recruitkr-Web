@@ -117,8 +117,6 @@ export async function runRexTurn({
       const response = await api.beta.messages.create({
         model: env.REX_MODEL,
         max_tokens: 2000,
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
         output_config: { effort: 'low' },
         system: [{ type: 'text', text: REX_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
         tools: REX_TOOLS,
