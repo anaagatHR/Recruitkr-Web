@@ -4,7 +4,7 @@ import { env } from '../config/env.js';
 import { isIndianMobile, normalizeIndianMobile } from '../utils/mobile.js';
 
 import { REX_SYSTEM_PROMPT, REX_TOOLS } from './rex.prompt.js';
-import { CANDIDATE_FIELDS, EMPLOYER_FIELDS, costUsd } from './rexLead.js';
+import { CANDIDATE_FIELDS, EMPLOYER_FIELDS, costUsd, mergeFields } from './rexLead.js';
 
 export const REX_FALLBACK_REPLY =
   'Abhi main reply nahi de pa raha. Please recruitkr.com/candidates par sign up karein ya recruitkr.com/contact par humse sampark karein, team aapse jaldi baat karegi.';
@@ -26,7 +26,7 @@ const pickFilled = (input, keys) => {
   return out;
 };
 
-const buildMessages = (lead, userText) => {
+const buildMessages = (lead, userText, resumeUploadAvailable) => {
   const history = (lead.messages || []).map((m) => ({ role: m.role, content: m.text }));
   while (history[0]?.role === 'assistant') history.shift();
   const saved = {
@@ -35,6 +35,7 @@ const buildMessages = (lead, userText) => {
     employer: lead.employer || {},
     hasResume: Boolean(lead.resume?.driveFileId),
     consentShown: Boolean(lead.consentShownAt),
+    resumeUploadAvailable,
   };
   return [
     ...history,
@@ -49,7 +50,13 @@ const buildMessages = (lead, userText) => {
 };
 
 /** One visitor turn. Never throws; does not touch the database. */
-export async function runRexTurn({ lead, userText, client, deadlineMs = TURN_DEADLINE_MS }) {
+export async function runRexTurn({
+  lead,
+  userText,
+  client,
+  deadlineMs = TURN_DEADLINE_MS,
+  resumeUploadAvailable = true,
+}) {
   const result = {
     reply: REX_FALLBACK_REPLY,
     patch: {},
@@ -80,13 +87,13 @@ export async function runRexTurn({ lead, userText, client, deadlineMs = TURN_DEA
     const { name, input } = block;
     if (name === 'save_candidate_details') {
       const { picked, note } = pickDetails(input, CANDIDATE_FIELDS);
-      Object.assign(fields, picked);
+      Object.assign(fields, mergeFields(fields, picked));
       result.patch.kind = 'candidate';
       return note;
     }
     if (name === 'save_employer_enquiry') {
       const { picked, note } = pickDetails(input, EMPLOYER_FIELDS);
-      result.employer = { ...result.employer, ...picked };
+      result.employer = mergeFields(result.employer, picked, EMPLOYER_FIELDS);
       result.patch.kind = 'employer';
       return note;
     }
@@ -103,14 +110,13 @@ export async function runRexTurn({ lead, userText, client, deadlineMs = TURN_DEA
 
   try {
     const api = client || defaultClient();
-    const messages = buildMessages(lead, userText);
+    const messages = buildMessages(lead, userText, resumeUploadAvailable);
     const signal = AbortSignal.timeout(deadlineMs);
+    let refused = false;
     for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
       const response = await api.beta.messages.create({
         model: env.REX_MODEL,
         max_tokens: 2000,
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
         output_config: { effort: 'low' },
         system: [{ type: 'text', text: REX_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
         tools: REX_TOOLS,
@@ -118,21 +124,18 @@ export async function runRexTurn({ lead, userText, client, deadlineMs = TURN_DEA
       }, { signal });
       result.usage.inputTokens += response.usage?.input_tokens || 0;
       result.usage.outputTokens += response.usage?.output_tokens || 0;
-      result.usage.costUsd += costUsd(response.usage);
+      result.usage.costUsd += costUsd(response.usage, response.model);
 
-      if (response.stop_reason === 'refusal') break;
+      if (response.stop_reason === 'refusal') {
+        refused = true;
+        break;
+      }
       const roundText = response.content
         .filter((b) => b.type === 'text')
         .map((b) => b.text.trim())
         .filter(Boolean);
       texts.push(...roundText);
-      if (response.stop_reason !== 'tool_use') {
-        if (texts.length) {
-          result.reply = texts.join('\n\n');
-          result.failed = false;
-        }
-        break;
-      }
+      if (response.stop_reason !== 'tool_use') break;
       messages.push({ role: 'assistant', content: response.content });
       messages.push({
         role: 'user',
@@ -141,12 +144,19 @@ export async function runRexTurn({ lead, userText, client, deadlineMs = TURN_DEA
           .map((b) => ({ type: 'tool_result', tool_use_id: b.id, content: runTool(b) })),
       });
     }
+    // Text already written still answers the visitor if the last tool round runs out.
+    if (!refused && texts.length) {
+      result.reply = texts.join('\n\n');
+      result.failed = false;
+    }
   } catch (err) {
     console.warn('[rex] Claude call failed', { status: err?.status, message: err?.message });
     result.failed = true;
   }
 
   result.patch.fields = fields;
+  // Text before a tool call can come back as an empty thinking block, so trust only what the visitor sees.
+  if (!result.reply.includes('/privacy-policy')) result.consentShown = false;
   if (result.failed) {
     result.reply = REX_FALLBACK_REPLY;
     result.consentShown = false;

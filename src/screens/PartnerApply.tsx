@@ -15,7 +15,7 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/TurnstileWidget";
-import { apiPost } from "@/lib/api";
+import { apiPost, DIRECT_API_BASE } from "@/lib/api";
 import { whatsappLink } from "@/lib/whatsapp";
 
 /**
@@ -136,7 +136,7 @@ export default function PartnerApply() {
 
     setSubmitting(true);
     try {
-      await apiPost("/contact", {
+      await apiPost(`${DIRECT_API_BASE}/contact`, {
         source: "partners",
         name: name.trim(),
         email: email.trim().toLowerCase(),

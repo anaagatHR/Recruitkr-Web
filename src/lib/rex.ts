@@ -1,4 +1,4 @@
-import { API_BASE, apiGet, apiPost } from "@/lib/api";
+import { DIRECT_API_BASE as REX_API, apiGet, apiPost } from "@/lib/api";
 import { isPromptSuppressed } from "@/lib/promptPaths";
 
 export const REX_SESSION_KEY = "recruitkr.rex.session";
@@ -54,7 +54,7 @@ export const linkParts = (text: string): RexTextPart[] => {
 };
 
 export const fetchRexStatus = async (): Promise<boolean> => {
-  const res = await apiGet<{ data: { enabled: boolean } }>("/chat/status");
+  const res = await apiGet<{ data: { enabled: boolean } }>(`${REX_API}/chat/status`);
   return Boolean(res.data?.enabled);
 };
 
@@ -63,11 +63,11 @@ export const startRexSession = async (body: {
   pageUrl?: string;
   utm?: Record<string, string>;
 }): Promise<RexStart> =>
-  (await apiPost<{ data: RexStart }>("/chat/session", { ...body, pageUrl: body.pageUrl?.slice(0, 500) })).data;
+  (await apiPost<{ data: RexStart }>(`${REX_API}/chat/session`, { ...body, pageUrl: body.pageUrl?.slice(0, 500) })).data;
 
 export const loadRexSession = async (id: string): Promise<RexSession | null> => {
   try {
-    return (await apiGet<{ data: RexSession }>(`/chat/session/${encodeURIComponent(id)}`)).data;
+    return (await apiGet<{ data: RexSession }>(`${REX_API}/chat/session/${encodeURIComponent(id)}`)).data;
   } catch (error) {
     if ((error as { status?: number })?.status === 404) return null;
     throw error;
@@ -76,7 +76,7 @@ export const loadRexSession = async (id: string): Promise<RexSession | null> => 
 
 // The server ends a turn within 25 s (its Claude deadline), so wait longer than that.
 export const sendRexMessage = async (sessionId: string, text: string): Promise<RexReply> =>
-  (await apiPost<{ data: RexReply }>("/chat/message", { sessionId, text }, { timeoutMs: 60_000 })).data;
+  (await apiPost<{ data: RexReply }>(`${REX_API}/chat/message`, { sessionId, text }, { timeoutMs: 60_000 })).data;
 
 export const uploadRexResume = (
   sessionId: string,
@@ -89,7 +89,7 @@ export const uploadRexResume = (
     form.append("file", file);
 
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API_BASE}/chat/resume`);
+    xhr.open("POST", `${REX_API}/chat/resume`);
     xhr.withCredentials = true;
     xhr.timeout = 120_000;
     xhr.upload.onprogress = (e) => {

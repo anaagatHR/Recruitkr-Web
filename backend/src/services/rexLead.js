@@ -20,6 +20,15 @@ export const EMPLOYER_FIELDS = ['name', 'company', 'email', 'mobile', 'requireme
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const MAX_FIELD = 500;
+
+// The model often sends saved notes back, so only parts not already there are added.
+const appendNotes = (current, value) => {
+  const parts = current ? current.split('; ') : [];
+  for (const part of value.split('; ')) if (part && !parts.includes(part)) parts.push(part);
+  return parts.join('; ');
+};
+
 /** Merge a tool patch into saved fields: blanks never clear, notes append. */
 export function mergeFields(current, patch, keys = CANDIDATE_FIELDS) {
   const out = { ...current };
@@ -28,7 +37,7 @@ export function mergeFields(current, patch, keys = CANDIDATE_FIELDS) {
     if (raw === null || raw === undefined) continue;
     const value = String(raw).trim();
     if (!value) continue;
-    out[key] = key === 'notes' && out.notes ? `${out.notes}; ${value}` : value;
+    out[key] = (key === 'notes' ? appendNotes(out.notes, value) : value).slice(0, MAX_FIELD);
   }
   return out;
 }
@@ -40,7 +49,10 @@ export function canUploadResume(lead) {
 /** A way to reach the visitor: candidate mobile, employer mobile or email, or a resume. */
 export function hasContactDetail(lead) {
   return Boolean(
-    lead?.fields?.mobile || lead?.employer?.mobile || lead?.employer?.email || lead?.resume?.driveFileId,
+    lead?.fields?.mobile ||
+    lead?.employer?.mobile ||
+    lead?.employer?.email ||
+    lead?.resume?.driveFileId,
   );
 }
 
@@ -60,14 +72,29 @@ export function istMonthKey(now = new Date()) {
   return new Date(now.getTime() + 330 * 60 * 1000).toISOString().slice(0, 7);
 }
 
-/** USD cost of one Claude call, per million tokens. */
-export function costUsd(usage = {}) {
+/** 'YYYY-MM-DD' in IST (UTC+5:30). */
+export function istDayKey(now = new Date()) {
+  return new Date(now.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+// USD per million tokens: input, cache write, cache read, output.
+// shortcut: Haiku's prompt-up-to-100K card; Rex chats are capped far below that, re-check if the cap grows.
+const RATES = {
+  'claude-haiku-5-5': [0.1, 0.125, 0.01, 0.5],
+  'claude-opus-5-5': [4, 5, 0.2, 20],
+};
+// Any other model (REX_MODEL changed) is priced high so the spend cap never undercounts.
+const UNKNOWN_RATES = [5, 6.25, 0.5, 25];
+
+/** USD cost of one Claude call; `model` is the response's model (who actually served it). */
+export function costUsd(usage = {}, model = 'claude-haiku-5-5') {
   const n = (k) => Number(usage[k]) || 0;
+  const [input, write, read, output] = RATES[model] || UNKNOWN_RATES;
   return (
-    (n('input_tokens') * 4 +
-      n('cache_creation_input_tokens') * 5 +
-      n('cache_read_input_tokens') * 0.2 +
-      n('output_tokens') * 20) /
+    (n('input_tokens') * input +
+      n('cache_creation_input_tokens') * write +
+      n('cache_read_input_tokens') * read +
+      n('output_tokens') * output) /
     1_000_000
   );
 }

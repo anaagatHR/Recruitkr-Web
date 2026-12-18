@@ -88,6 +88,7 @@ const setup = (l = makeLead()) => {
   mock.method(RexUsage, 'findOne', () => ({ lean: async () => usageDoc }));
   mock.method(RexUsage, 'updateOne', async () => ({}));
   mock.method(ContactMessage, 'create', async () => ({ _id: 'cm1' }));
+  mock.method(ContactMessage, 'updateOne', async () => ({}));
 };
 
 beforeEach(() => {
@@ -110,6 +111,12 @@ describe('POST /chat/session', () => {
     delete env.ANTHROPIC_API_KEY;
     const { error } = await call(chat.createChatSession, { body: {} });
     assert.equal(error.statusCode, 503);
+  });
+
+  it('asks Turnstile to fail closed for chat', async () => {
+    deps.verifyTurnstile = mock.fn(async () => true);
+    await call(chat.createChatSession, { body: { turnstileToken: 't' } });
+    assert.deepEqual(deps.verifyTurnstile.mock.calls[0].arguments[2], { failOpen: false });
   });
 
   it('fails on bad turnstile', async () => {
@@ -145,6 +152,14 @@ describe('GET /chat/status and session', () => {
     assert.equal((await call(chat.getChatStatus, {})).res.body.data.enabled, true);
   });
 
+  it('status is false once today\'s spend reaches the daily cap', async () => {
+    // Day docs use a YYYY-MM-DD key, month docs YYYY-MM.
+    mock.method(RexUsage, 'findOne', (q) => ({
+      lean: async () => (q.month.length === 10 ? { costUsd: env.REX_DAILY_BUDGET_USD } : { costUsd: 1 }),
+    }));
+    assert.equal((await call(chat.getChatStatus, {})).res.body.data.enabled, false);
+  });
+
   it('returns messages for a known session', async () => {
     const { res } = await call(chat.getChatSession, { params: { sessionId: SID } });
     assert.deepEqual(res.body.data, {
@@ -171,7 +186,11 @@ describe('POST /chat/message', () => {
     assert.equal(res.body.data.reply, 'ok reply');
     assert.deepEqual(lead.messages.slice(-2).map((m) => m.role), ['user', 'assistant']);
     assert.equal(lead.usage.costUsd, 0.01);
-    assert.equal(RexUsage.updateOne.mock.calls.length, 1);
+    // One running total for the IST month, one for the IST day.
+    assert.deepEqual(
+      RexUsage.updateOne.mock.calls.map((c) => c.arguments[0].month.length).sort((a, b) => a - b),
+      [7, 10],
+    );
 
     // A later message must not slide the purge date again or reset consent.
     const purge = lead.purgeAfter;
@@ -222,6 +241,35 @@ describe('POST /chat/message', () => {
     assert.equal(doc.subject, 'Rex chat enquiry');
     assert.equal(doc.message, '5 drivers');
     assert.equal(lead.contactMessageId, 'cm1');
+  });
+
+  it('updates the filed enquiry when later turns add the requirement', async () => {
+    deps.runRexTurn = mock.fn(async () => turn({ employer: { name: 'Ravi', email: 'ravi@acme.com' } }));
+    await send();
+    deps.runRexTurn = mock.fn(async () => turn({ employer: { requirement: '5 drivers' } }));
+    await send('5 drivers');
+    assert.equal(ContactMessage.create.mock.calls.length, 1);
+    const [filter, update] = ContactMessage.updateOne.mock.calls.at(-1).arguments;
+    assert.deepEqual(filter, { _id: 'cm1' });
+    assert.equal(update.$set.message, '5 drivers');
+    assert.equal(update.$set.name, 'Ravi');
+  });
+
+  it('counts the Claude spend even when saving the chat fails', async () => {
+    lead.save = mock.fn(async () => {
+      throw new Error('db down');
+    });
+    const { error } = await send();
+    assert.ok(error);
+    assert.equal(RexUsage.updateOne.mock.calls.length, 2);
+  });
+
+  it('a stale save is a 409, not a 500', async () => {
+    lead.save = mock.fn(async () => {
+      throw Object.assign(new Error('No matching document'), { name: 'VersionError' });
+    });
+    const { error } = await send();
+    assert.equal(error.statusCode, 409);
   });
 
   it('does not file an employer enquiry without a valid email', async () => {
@@ -321,6 +369,13 @@ describe('POST /chat/resume', () => {
     assert.equal(lead.messages.at(-2).text, '[Resume upload kiya: cv.pdf]');
   });
 
+  it('keeps a very long file name short in the chat history', async () => {
+    lead.fields = { name: 'Asha', mobile: '9876543210' };
+    deps.uploadResumeToDrive = mock.fn(async () => 'drive123');
+    await call(chat.postChatResume, { body: { sessionId: SID }, file: { ...file, originalname: `${'a'.repeat(300)}.pdf` } });
+    assert.ok(lead.messages.at(-2).text.length < 140);
+  });
+
   it('rejects a renamed .exe with a 400 and no Drive call', async () => {
     lead.fields = { name: 'Asha', mobile: '9876543210' };
     deps.uploadResumeToDrive = mock.fn(async () => 'x');
@@ -329,6 +384,47 @@ describe('POST /chat/resume', () => {
     assert.equal(error.statusCode, 400);
     assert.match(error.message, /Sirf PDF/);
     assert.equal(deps.uploadResumeToDrive.mock.calls.length, 0);
+  });
+
+  const docx = (extra = '') => Buffer.from(`PK\x03\x04....word/document.xml${extra}`, 'latin1');
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const upload = (f) => {
+    lead.fields = { name: 'Asha', mobile: '9876543210' };
+    deps.uploadResumeToDrive = mock.fn(async () => 'drive123');
+    return call(chat.postChatResume, { body: { sessionId: SID }, file: { ...file, ...f } });
+  };
+
+  it('accepts a real DOCX', async () => {
+    const { error } = await upload({ mimetype: DOCX, originalname: 'cv.docx', buffer: docx() });
+    assert.equal(error, null);
+  });
+
+  it('rejects a file whose bytes do not match its declared type', async () => {
+    const { error } = await upload({ mimetype: DOCX, originalname: 'cv.docx', buffer: Buffer.from('%PDF-1.4 x') });
+    assert.equal(error.statusCode, 400);
+  });
+
+  it('rejects a zip that is not a Word document, and a macro-enabled one', async () => {
+    const zip = Buffer.from('PK\x03\x04....payload.jar', 'latin1');
+    assert.equal((await upload({ mimetype: DOCX, buffer: zip })).error.statusCode, 400);
+    assert.equal((await upload({ mimetype: DOCX, buffer: docx('word/vbaProject.bin') })).error.statusCode, 400);
+  });
+
+  it('rejects an old .doc that carries macros', async () => {
+    const ole = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0]), Buffer.from('Macros', 'utf16le')]);
+    const { error } = await upload({ mimetype: 'application/msword', buffer: ole });
+    assert.equal(error.statusCode, 400);
+  });
+
+  it('does not offer resume upload while Drive is not configured', async () => {
+    lead.fields = { name: 'Asha', mobile: '9876543210' };
+    deps.isDriveConfigured = () => false;
+    const { res } = await call(chat.getChatSession, { params: { sessionId: SID } });
+    assert.equal(res.body.data.canUploadResume, false);
+    deps.runRexTurn = mock.fn(async () => turn());
+    const sent = await call(chat.postChatMessage, { body: { sessionId: SID, text: 'hi' } });
+    assert.equal(sent.res.body.data.canUploadResume, false);
+    assert.equal(deps.runRexTurn.mock.calls[0].arguments[0].resumeUploadAvailable, false);
   });
 
   it('is 503 when Drive is not configured', async () => {
@@ -343,6 +439,8 @@ describe('chat schemas', () => {
   it('accepts a utm object, rejects long text and a non-uuid id', async () => {
     const { chatSessionSchema, chatMessageSchema } = await import('../src/schemas/chat.schema.js');
     assert.equal(chatSessionSchema.safeParse({ utm: { utm_source: 'x' } }).success, true);
+    const many = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`utm_${i}`, 'x']));
+    assert.equal(chatSessionSchema.safeParse({ utm: many }).success, false);
     assert.equal(chatMessageSchema.safeParse({ sessionId: SID, text: 'a'.repeat(1001) }).success, false);
     assert.equal(chatMessageSchema.safeParse({ sessionId: 'nope', text: 'hi' }).success, false);
     assert.equal(chatMessageSchema.safeParse({ sessionId: SID, text: 'hi' }).success, true);

@@ -13,7 +13,7 @@ process.env.IMAGEKIT_PRIVATE_KEY ||= 'private_test_key';
 process.env.IMAGEKIT_URL_ENDPOINT ||= 'https://ik.imagekit.io/test';
 process.env.BCRYPT_OR_ARGON2_PEPPER ||= 'pepper'.repeat(4);
 
-const { mergeFields, canUploadResume, purgeAfterFor, istMonthKey, costUsd } = await import(
+const { mergeFields, canUploadResume, purgeAfterFor, istMonthKey, istDayKey, costUsd } = await import(
   '../src/services/rexLead.js'
 );
 const { ChatLead } = await import('../src/models/ChatLead.js');
@@ -29,6 +29,15 @@ describe('rexLead helpers', () => {
       mergeFields({ city: 'Patna', notes: 'night shift ok' }, { city: 'Pune', notes: 'has bike' }),
       { city: 'Pune', notes: 'night shift ok; has bike' },
     );
+  });
+
+  it('mergeFields does not repeat notes the model sends back', () => {
+    assert.equal(mergeFields({ notes: 'wants remote' }, { notes: 'wants remote' }).notes, 'wants remote');
+    assert.equal(mergeFields({ notes: 'wants remote' }, { notes: 'wants remote; has bike' }).notes, 'wants remote; has bike');
+  });
+
+  it('mergeFields caps a value at 500 characters', () => {
+    assert.equal(mergeFields({}, { city: 'x'.repeat(900) }).city.length, 500);
   });
 
   it('canUploadResume needs name+mobile and no resume yet', () => {
@@ -60,9 +69,22 @@ describe('rexLead helpers', () => {
     assert.equal(istMonthKey(new Date('2026-11-30T18:29Z')), '2026-11');
   });
 
+  it('costUsd prices Haiku and Opus 5.5 at their rates and any other model high', () => {
+    const u = { input_tokens: 1_000_000, output_tokens: 1_000_000 };
+    assert.equal(costUsd(u, 'claude-haiku-5-5'), 0.6);
+    assert.equal(costUsd({ cache_read_input_tokens: 1_000_000, cache_creation_input_tokens: 1_000_000 }, 'claude-haiku-5-5'), 0.135);
+    assert.equal(costUsd(u, 'claude-opus-5-5'), 24);
+    assert.equal(costUsd(u, 'claude-opus-5'), 30);
+  });
+
+  it('istDayKey rolls over at IST midnight', () => {
+    assert.equal(istDayKey(new Date('2026-12-14T18:31Z')), '2026-12-15');
+    assert.equal(istDayKey(new Date('2026-12-14T18:29Z')), '2026-12-14');
+  });
+
   it('costUsd', () => {
     const c = costUsd({ input_tokens: 1_000_000, output_tokens: 100_000, cache_read_input_tokens: 1_000_000 });
-    assert.ok(Math.abs(c - 6.2) < 1e-9);
+    assert.ok(Math.abs(c - 0.16) < 1e-9);
   });
 });
 
@@ -71,6 +93,10 @@ describe('Rex models', () => {
     assert.equal(new ChatLead({ sessionId: 's', purgeAfter: new Date() }).validateSync(), undefined);
     const err = new ChatLead({ sessionId: 's', purgeAfter: new Date(), kind: 'robot' }).validateSync();
     assert.ok(err.errors.kind);
+  });
+
+  it('ChatLead refuses a stale save instead of overwriting newer fields', () => {
+    assert.equal(ChatLead.schema.options.optimisticConcurrency, true);
   });
 
   it('ChatLead keeps employer name and mobile', () => {

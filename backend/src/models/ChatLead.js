@@ -48,7 +48,8 @@ const chatLeadSchema = new mongoose.Schema(
     status: { type: String, enum: ['active', 'completed'], default: 'active' },
     purgeAfter: { type: Date, required: true },
   },
-  { timestamps: true, collection: 'chatleads' },
+  // A Claude turn holds the lead for up to 25 s; a stale save must fail, not overwrite newer fields.
+  { timestamps: true, collection: 'chatleads', optimisticConcurrency: true },
 );
 
 chatLeadSchema.index({ 'fields.mobile': 1 });

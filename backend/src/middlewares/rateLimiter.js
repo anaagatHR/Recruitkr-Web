@@ -75,6 +75,13 @@ export const chatMessageLimiter = buildLimiter({
   message: 'Bahut sare messages ho gaye. Thodi der baad try kijiye.',
 });
 
+// No CAPTCHA on chat yet, so a slow per-IP drip is capped per day as well as per hour.
+export const chatDailyMessageLimiter = buildLimiter({
+  max: 200,
+  windowMs: 24 * HOUR_MS,
+  message: 'Aaj ke liye chat ki limit poori ho gayi. Kal dobara try karein ya recruitkr.com/contact par sampark karein.',
+});
+
 export const chatResumeLimiter = buildLimiter({
   max: 5,
   windowMs: HOUR_MS,

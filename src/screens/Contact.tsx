@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Mail, Phone, Send, Sparkles, CheckCircle2, Clock } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { apiPost } from "@/lib/api";
+import { apiPost, DIRECT_API_BASE } from "@/lib/api";
 import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/TurnstileWidget";
 
 
@@ -66,7 +66,7 @@ const Contact = () => {
     }
 
     try {
-      await apiPost("/contact", {
+      await apiPost(`${DIRECT_API_BASE}/contact`, {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         mobile: digits,

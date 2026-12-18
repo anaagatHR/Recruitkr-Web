@@ -56,8 +56,10 @@ const envSchema = z.object({
   OPENAI_MODEL: z.string().min(3).default('gpt-4o-mini'),
   // Rex, the website chat assistant. No key = Rex falls back to the contact links.
   ANTHROPIC_API_KEY: z.preprocess(emptyToUndefined, z.string().min(20).optional()),
-  REX_MODEL: z.string().min(3).default('claude-opus-5-5'),
+  REX_MODEL: z.string().min(3).default('claude-haiku-5-5'),
   REX_MONTHLY_BUDGET_USD: z.coerce.number().positive().default(50),
+  // Stops one bad day (a bot, a loop) from spending the whole month's budget.
+  REX_DAILY_BUDGET_USD: z.coerce.number().positive().default(5),
   IMAGEKIT_PUBLIC_KEY: z.string().min(10),
   IMAGEKIT_PRIVATE_KEY: z.string().min(10),
   IMAGEKIT_URL_ENDPOINT: z.string().url(),
