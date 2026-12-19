@@ -1,0 +1,12 @@
+# api.recruitkr.com failover (see worker.js). Deploy from this folder:
+#   npx wrangler login      (once, opens the browser)
+#   npx wrangler deploy
+# Test: node --test .   Roll back: delete the route in Cloudflare → Workers Routes.
+name = "recruitkr-api-failover"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+routes = [
+  { pattern = "api.recruitkr.com/*", zone_name = "recruitkr.com" },
+]
