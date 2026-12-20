@@ -221,7 +221,7 @@ const fetchGoogleProfile = async (accessToken) => {
   return response.json();
 };
 
-const ensureProfileForUser = async (user) => {
+const ensureProfileForUser = async (user, { fullName = '' } = {}) => {
   if (user.role === 'client') {
     const existing = await ClientProfile.findOne({ userId: user.id }).select('_id').lean();
     if (!existing) {
@@ -233,17 +233,37 @@ const ensureProfileForUser = async (user) => {
   if (user.role === 'candidate') {
     const existing = await CandidateProfile.findOne({ userId: user.id }).select('_id').lean();
     if (!existing) {
-      await CandidateProfile.create({ userId: user.id, email: user.email, isActive: true });
+      await CandidateProfile.create({
+        userId: user.id,
+        email: user.email,
+        isActive: true,
+        ...(fullName && { fullName }),
+      });
+    } else if (fullName) {
+      // Fill in the name Google gave, never overwrite one the candidate typed.
+      await CandidateProfile.updateOne(
+        { userId: user.id, fullName: { $in: [null, ''] } },
+        { $set: { fullName } },
+      ).exec();
     }
   }
 };
 
-const upsertGoogleUser = async ({ email, googleId, role }) => {
+// The shared team-chat account and deleted (anonymised) accounts never sign in.
+export const isSignInBlocked = (user) => Boolean(user && (user.isTeamAccount || user.deletedAt));
+
+const upsertGoogleUser = async ({ email, googleId, role, fullName }) => {
   let user = await User.findOne({ email })
     .select(
       '+passwordHash +refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt +authProvider +authProviderId',
     )
     .exec();
+
+  if (isSignInBlocked(user)) {
+    const error = new ApiError(StatusCodes.UNAUTHORIZED, 'This account cannot sign in.');
+    error.oauthReason = 'failed';
+    throw error;
+  }
 
   if (user && user.role !== role) {
     const error = new ApiError(
@@ -265,14 +285,14 @@ const upsertGoogleUser = async ({ email, googleId, role }) => {
       authProvider: 'google',
       authProviderId: googleId,
     });
-    await ensureProfileForUser(user);
+    await ensureProfileForUser(user, { fullName });
     return user;
   }
 
   if (!user.authProvider) user.authProvider = 'google';
   user.authProviderId = googleId;
   await user.save();
-  await ensureProfileForUser(user);
+  await ensureProfileForUser(user, { fullName });
   return user;
 };
 
@@ -419,7 +439,7 @@ export const login = asyncHandler(async (req, res) => {
     .select('+passwordHash +refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt +authProvider')
     .exec();
 
-  if (!user) {
+  if (!user || isSignInBlocked(user)) {
     throw new ApiError(
       StatusCodes.UNAUTHORIZED,
       'This account is not registered. Please sign up first.',
@@ -511,8 +531,8 @@ export const oauthExchange = asyncHandler(async (req, res) => {
     throw new ApiError(StatusCodes.UNAUTHORIZED, 'Invalid or expired sign-in code');
   }
 
-  const user = await User.findById(entry.userId).select('email role').lean();
-  if (!user) {
+  const user = await User.findById(entry.userId).select('email role deletedAt isTeamAccount').lean();
+  if (!user || isSignInBlocked(user)) {
     throw new ApiError(StatusCodes.UNAUTHORIZED, 'Account no longer exists');
   }
 
@@ -621,6 +641,7 @@ export const googleCallback = asyncHandler(async (req, res) => {
       email,
       googleId,
       role: resolvedRole,
+      fullName: typeof profile.name === 'string' ? profile.name.trim().slice(0, 120) : '',
     });
 
     // Issue tokens and persist them ONLY as httpOnly cookies. We deliberately do
@@ -697,7 +718,7 @@ export const refresh = asyncHandler(async (req, res) => {
       .select('+refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt')
       .exec();
 
-    if (!user || !user.refreshTokenHash || !user.refreshTokenJti) {
+    if (!user || isSignInBlocked(user) || !user.refreshTokenHash || !user.refreshTokenJti) {
       console.warn('[auth] refresh rejected: missing persisted token state', {
         userId: payload.sub,
       });
@@ -795,7 +816,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 
   const user = await User.findOne({ email }).select('+resetToken +resetTokenExpire').exec();
 
-  if (user) {
+  if (user && !isSignInBlocked(user)) {
     // Generate a cryptographically strong token for the reset link and hash it before saving.
     const rawToken = crypto.randomBytes(32).toString('hex');
     user.resetToken = hashToken(rawToken);

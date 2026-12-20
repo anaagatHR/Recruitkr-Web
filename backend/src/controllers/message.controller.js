@@ -10,6 +10,12 @@ import { User } from '../models/User.js';
 import { buildCandidateSnapshot } from '../services/conversation.service.js';
 import { uploadBufferToImageKit } from '../services/imagekit.js';
 import { isUserOnline, publishLiveUpdate, indexConversationPartners } from '../services/liveUpdate.service.js';
+import {
+  ensureTeamThread,
+  findTeamUserId,
+  isTeamConversation,
+  notifyOsCandidateChat,
+} from '../services/teamChat.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -83,7 +89,7 @@ const messageStatus = (msg) => {
   return 'sent';
 };
 
-const serializeMessage = (msg, userId) => ({
+export const serializeMessage = (msg, userId) => ({
   id: msg._id.toString(),
   conversationId: msg.conversationId.toString(),
   senderId: msg.senderId.toString(),
@@ -101,6 +107,8 @@ const serializeMessage = (msg, userId) => ({
       }
     : null,
   meta: msg.meta || null,
+  // Name of the recruiter who answered a team-chat message ('' otherwise).
+  staffName: typeof msg.meta?.staffName === 'string' ? msg.meta.staffName : '',
   status: messageStatus(msg),
   deliveredAt: msg.deliveredAt || null,
   readAt: msg.readAt || null,
@@ -438,7 +446,32 @@ export const sendMessage = asyncHandler(async (req, res) => {
     },
   });
 
+  // Team-chat thread: tell the OS so a recruiter sees the message live.
+  if (req.user.role === 'candidate') {
+    const teamUserId = await findTeamUserId();
+    if (isTeamConversation(conv, teamUserId)) {
+      notifyOsCandidateChat({
+        kind: 'message',
+        conversationId: conv._id.toString(),
+        candidateId: conv.candidateId.toString(),
+        candidateName: conv.candidateName || '',
+        preview: conv.lastMessage,
+        at: new Date(message.createdAt).toISOString(),
+      });
+    }
+  }
+
   res.status(StatusCodes.CREATED).json({ success: true, data: serialized });
+});
+
+/**
+ * Candidate's direct line to the RecruitKr team (mobile app). Find-or-create
+ * the team thread and return it in the same shape as listConversations.
+ */
+export const getTeamConversation = asyncHandler(async (req, res) => {
+  const { conversation } = await ensureTeamThread(req.user.id);
+  const extra = await conversationExtra(conversation, req.user);
+  res.json({ success: true, data: serializeConversation(conversation, req.user, extra) });
 });
 
 /** Relay a transient typing indicator to the other participant. */

@@ -85,9 +85,10 @@ const authenticateRequest = async (req, { allowQueryToken = false, context = 'ap
     throw new ApiError(StatusCodes.UNAUTHORIZED, 'Invalid or expired token');
   }
 
-  const user = await User.findById(payload.sub).select('_id role passwordChangedAt');
+  const user = await User.findById(payload.sub).select('_id role passwordChangedAt deletedAt isTeamAccount');
 
-  if (!user) {
+  // A deleted account's token must die with it, even one issued in the same second.
+  if (!user || user.deletedAt || user.isTeamAccount) {
     console.warn(`[auth] ${context} token subject not found source=${source} subject=${payload.sub}`);
     throw new ApiError(StatusCodes.UNAUTHORIZED, 'Invalid token subject');
   }
