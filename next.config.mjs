@@ -14,6 +14,15 @@ const CRM_ORIGIN = (() => {
     return "";
   }
 })();
+// The Business OS API: /send-resume posts resumes to it from the browser
+// (same default as src/lib/sendResume.ts).
+const OS_API_ORIGIN = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_OS_API_URL || "https://os-api.recruitkr.com").origin;
+  } catch {
+    return "";
+  }
+})();
 const wsOrigin = (origin) => origin.replace(/^http/, "ws");
 
 // Site Studio shows the site in a frame for its live preview. Only these exact
@@ -41,7 +50,7 @@ const contentSecurityPolicy = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  `connect-src 'self' ${API_ORIGIN} ${API_ORIGIN ? wsOrigin(API_ORIGIN) : ""} ${CRM_ORIGIN} https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://upload.imagekit.io https://challenges.cloudflare.com`,
+  `connect-src 'self' ${API_ORIGIN} ${API_ORIGIN ? wsOrigin(API_ORIGIN) : ""} ${CRM_ORIGIN} ${OS_API_ORIGIN} https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://upload.imagekit.io https://challenges.cloudflare.com`,
   "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
   "upgrade-insecure-requests",
