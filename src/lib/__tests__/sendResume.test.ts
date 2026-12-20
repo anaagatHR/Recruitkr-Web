@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { checkResumeForm, cleanPhone, HEARD_FROM, MAX_RESUME_MB, type ResumeForm } from "../sendResume";
+import { checkResumeForm, cleanPhone, HEARD_FROM, MAX_RESUME_MB, PHONE_INPUT_MAX, type ResumeForm } from "../sendResume";
 
 const file = (name: string, size = 2048) => ({ name, size });
 const valid: ResumeForm = {
@@ -22,6 +22,12 @@ describe("cleanPhone", () => {
     assert.equal(cleanPhone("+91 98290 12345"), "9829012345");
     assert.equal(cleanPhone("09829012345"), "9829012345");
     assert.equal(cleanPhone("9829012345"), "9829012345");
+  });
+  it("lets the phone field hold the longest way people paste a number", () => {
+    assert.equal(typeof PHONE_INPUT_MAX, "number");
+    for (const typed of ["+91 98290 12345", "+91-98290-12345", "+91 982 901 2345", "098290 12345"]) {
+      assert.equal(cleanPhone(typed.slice(0, PHONE_INPUT_MAX)), "9829012345", typed);
+    }
   });
   it("refuses anything else", () => {
     assert.equal(cleanPhone("12345"), "");

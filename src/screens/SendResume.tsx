@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight, BadgeCheck, CheckCircle2, FileText, Lock, ShieldCheck, Upload, UserPlus } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { checkResumeForm, cleanPhone, HEARD_FROM, MAX_RESUME_MB, OS_API_BASE, RESUME_EXT } from "@/lib/sendResume";
+import { checkResumeForm, cleanPhone, HEARD_FROM, MAX_RESUME_MB, OS_API_BASE, PHONE_INPUT_MAX, RESUME_EXT } from "@/lib/sendResume";
 
 /**
  * recruitkr.com/send-resume: the one link shared on WhatsApp. A candidate leaves a
@@ -170,7 +170,7 @@ export default function SendResume() {
                   <label htmlFor="sr-phone" className={labelClass}>WhatsApp / mobile number *</label>
                   <div className="flex">
                     <span className="inline-flex items-center rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-3 text-sm font-medium text-rk-muted">+91</span>
-                    <input id="sr-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={14}
+                    <input id="sr-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={PHONE_INPUT_MAX}
                       className={`${inputClass} rounded-l-none`} placeholder="98290 12345" value={phone}
                       onChange={(e) => setPhone(e.target.value)} />
                   </div>

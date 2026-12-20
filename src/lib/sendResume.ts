@@ -15,6 +15,8 @@ export const HEARD_FROM = [
 
 export const RESUME_EXT = [".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png", ".webp"];
 export const MAX_RESUME_MB = 10;
+// Room for a pasted "+91 982 901 2345" (16); cleanPhone does the real check.
+export const PHONE_INPUT_MAX = 16;
 
 export type ResumeForm = {
   name: string;
