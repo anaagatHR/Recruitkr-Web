@@ -1784,7 +1784,7 @@ const ClientDashboard = () => {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Contact Email</label>
-                    <input type="email" value={newRequirementForm.contactEmail} onChange={updateNewRequirementField("contactEmail")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder="careers@recruitkr.com" />
+                    <input type="email" value={newRequirementForm.contactEmail} onChange={updateNewRequirementField("contactEmail")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder="hr@yourcompany.com" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Urgency Level</label>
