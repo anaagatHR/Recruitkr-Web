@@ -16,7 +16,7 @@ const contactCards = [
   {
     icon: Mail,
     title: "Email us",
-    lines: ["careers@recruitkr.com", "connect@recruitkr.com"],
+    lines: ["connect@recruitkr.com"],
     href: "mailto:connect@recruitkr.com",
     color: NAVY,
   },

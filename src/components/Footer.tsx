@@ -47,7 +47,7 @@ const OFFICES = [
 type Office = (typeof OFFICES)[number];
 
 // Lowercase: mixed-case addresses look like typos and copy badly.
-const EMAILS = ["connect@recruitkr.com", "careers@recruitkr.com"];
+const EMAILS = ["connect@recruitkr.com"];
 const PHONES = [
   { label: "Employers", display: "+91 90019 65072", tel: "+919001965072" },
   { label: "Candidates", display: "+91 96363 15150", tel: "+919636315150" },
@@ -71,7 +71,7 @@ const FOOTER_DEFAULTS = {
   intro:
     "Hiring for a role, or looking for your next job? Call, write, or come and see us at either of our offices. Let us know before you visit so the right recruiter is there to meet you.",
   phones: PHONES as { label?: string; display?: string; tel?: string }[],
-  emails: EMAILS.map((email, i) => ({ label: i === 0 ? "General & employers" : "Careers", email })) as { label?: string; email?: string }[],
+  emails: EMAILS.map((email) => ({ label: "General & employers", email })) as { label?: string; email?: string }[],
   ctaLabel: "Send us a message",
   visitHeading: "Visit us in person",
   visitIntro: "Two offices in Jaipur. Pick one to see where it is.",
