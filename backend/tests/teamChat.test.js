@@ -463,6 +463,11 @@ describe('DELETE /users/me', () => {
       return chain({});
     });
     stub(Conversation, 'updateMany', () => chain({}));
+    stub(Message, 'find', () => chain([]));
+    stub(Message, 'updateMany', (filter, update) => {
+      calls.messages = { filter, update };
+      return chain({});
+    });
     stub(User, 'updateOne', (filter, update) => {
       calls.user = { filter, update };
       return chain({});
@@ -503,6 +508,9 @@ describe('DELETE /users/me', () => {
     assert.equal(calls.applications.update.$set.fullName, 'Deleted user');
     assert.equal(calls.applications.update.$set.email, '');
     assert.equal(calls.applications.update.$set.phone, '');
+    // DPDP erasure: what the candidate wrote in chat goes too.
+    assert.equal(String(calls.messages.filter.senderId), id);
+    assert.deepEqual(calls.messages.update.$set, { body: '', attachment: null, meta: null });
   });
 
   it('needs no password for a Google account', async () => {

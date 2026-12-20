@@ -221,7 +221,7 @@ const fetchGoogleProfile = async (accessToken) => {
   return response.json();
 };
 
-const ensureProfileForUser = async (user) => {
+const ensureProfileForUser = async (user, { fullName = '' } = {}) => {
   if (user.role === 'client') {
     const existing = await ClientProfile.findOne({ userId: user.id }).select('_id').lean();
     if (!existing) {
@@ -233,7 +233,18 @@ const ensureProfileForUser = async (user) => {
   if (user.role === 'candidate') {
     const existing = await CandidateProfile.findOne({ userId: user.id }).select('_id').lean();
     if (!existing) {
-      await CandidateProfile.create({ userId: user.id, email: user.email, isActive: true });
+      await CandidateProfile.create({
+        userId: user.id,
+        email: user.email,
+        isActive: true,
+        ...(fullName && { fullName }),
+      });
+    } else if (fullName) {
+      // Fill in the name Google gave, never overwrite one the candidate typed.
+      await CandidateProfile.updateOne(
+        { userId: user.id, fullName: { $in: [null, ''] } },
+        { $set: { fullName } },
+      ).exec();
     }
   }
 };
@@ -241,7 +252,7 @@ const ensureProfileForUser = async (user) => {
 // The shared team-chat account and deleted (anonymised) accounts never sign in.
 export const isSignInBlocked = (user) => Boolean(user && (user.isTeamAccount || user.deletedAt));
 
-const upsertGoogleUser = async ({ email, googleId, role }) => {
+const upsertGoogleUser = async ({ email, googleId, role, fullName }) => {
   let user = await User.findOne({ email })
     .select(
       '+passwordHash +refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt +authProvider +authProviderId',
@@ -274,14 +285,14 @@ const upsertGoogleUser = async ({ email, googleId, role }) => {
       authProvider: 'google',
       authProviderId: googleId,
     });
-    await ensureProfileForUser(user);
+    await ensureProfileForUser(user, { fullName });
     return user;
   }
 
   if (!user.authProvider) user.authProvider = 'google';
   user.authProviderId = googleId;
   await user.save();
-  await ensureProfileForUser(user);
+  await ensureProfileForUser(user, { fullName });
   return user;
 };
 
@@ -630,6 +641,7 @@ export const googleCallback = asyncHandler(async (req, res) => {
       email,
       googleId,
       role: resolvedRole,
+      fullName: typeof profile.name === 'string' ? profile.name.trim().slice(0, 120) : '',
     });
 
     // Issue tokens and persist them ONLY as httpOnly cookies. We deliberately do

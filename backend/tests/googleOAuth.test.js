@@ -203,6 +203,42 @@ describe('googleCallback', () => {
     assert.equal(stored.challenge, null);
     assert.deepEqual(res.cookies.sort(), ['accessToken', 'refreshToken']);
   });
+
+  it("a new Google candidate's profile starts with the name Google gave", async () => {
+    stubGoogle({ email: 'new@b.com', sub: 'g2', email_verified: true, name: '  Aryan Sharma ' });
+    stub(User, 'findOne', () => chain(null));
+    stub(User, 'create', async (doc) => ({ id: 'u2', ...doc, save: async () => {} }));
+    stub(CandidateProfile, 'findOne', () => chain(null));
+    let created;
+    stub(CandidateProfile, 'create', async (doc) => {
+      created = doc;
+      return doc;
+    });
+    stub(OAuthCode, 'create', async (doc) => doc);
+
+    const { redirect } = await run(googleCallback, { query: { code: 'c', state: await appState() } });
+    assert.ok(redirect.startsWith('recruitkr://oauth?code='), redirect);
+    assert.equal(created.fullName, 'Aryan Sharma');
+    assert.equal(created.email, 'new@b.com');
+  });
+
+  it("an existing profile gets Google's name only where the name is empty", async () => {
+    stubGoogle({ email: 'a@b.com', sub: 'g1', email_verified: true, name: 'Aryan Sharma' });
+    const user = { id: 'u1', role: 'candidate', authProvider: 'google', save: async () => {} };
+    stub(User, 'findOne', () => chain(user));
+    stub(CandidateProfile, 'findOne', () => chain({ _id: 'p1' }));
+    let update;
+    stub(CandidateProfile, 'updateOne', (filter, change) => {
+      update = { filter, change };
+      return chain({ modifiedCount: 1 });
+    });
+    stub(OAuthCode, 'create', async (doc) => doc);
+
+    await run(googleCallback, { query: { code: 'c', state: await appState() } });
+    // The filter is what keeps a name the candidate typed from being overwritten.
+    assert.deepEqual(update.filter, { userId: 'u1', fullName: { $in: [null, ''] } });
+    assert.deepEqual(update.change, { $set: { fullName: 'Aryan Sharma' } });
+  });
 });
 
 describe('oauthExchange', () => {

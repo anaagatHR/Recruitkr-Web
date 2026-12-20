@@ -7,6 +7,7 @@ import { CandidateFile } from '../models/CandidateFile.js';
 import { CandidateProfile } from '../models/CandidateProfile.js';
 import { ClientProfile } from '../models/ClientProfile.js';
 import { Conversation } from '../models/Conversation.js';
+import { Message } from '../models/Message.js';
 import { Resume } from '../models/Resume.js';
 import { User } from '../models/User.js';
 import {
@@ -528,10 +529,14 @@ export const deleteMyAccount = asyncHandler(async (req, res) => {
     }
   }
 
-  const [resume, profile, files] = await Promise.all([
+  const [resume, profile, files, sentFiles] = await Promise.all([
     Resume.findOne({ candidateUserId: userId }).select('resumeFileId').lean().exec(),
     CandidateProfile.findOne({ userId }).select('profilePhotoFileId videos').lean().exec(),
     CandidateFile.find({ candidateUserId: userId }).select('fileId').lean().exec(),
+    Message.find({ senderId: userId, 'attachment.fileId': { $nin: [null, ''] } })
+      .select('attachment.fileId')
+      .lean()
+      .exec(),
   ]);
 
   // Uploaded files: best effort, a storage hiccup must not block the deletion.
@@ -540,6 +545,7 @@ export const deleteMyAccount = asyncHandler(async (req, res) => {
     profile?.profilePhotoFileId,
     ...(profile?.videos || []).map((video) => video.fileId),
     ...files.map((file) => file.fileId),
+    ...sentFiles.map((msg) => msg.attachment?.fileId),
   ].filter(Boolean);
   const results = await Promise.allSettled(fileIds.map((fileId) => deleteImageKitFile(fileId)));
   const failed = results.filter((result) => result.status === 'rejected').length;
@@ -567,6 +573,15 @@ export const deleteMyAccount = asyncHandler(async (req, res) => {
     Conversation.updateMany(
       { candidateId: userId },
       { $set: { candidateName: DELETED_USER_NAME, candidateSnapshot: { fullName: DELETED_USER_NAME } } },
+    ).exec(),
+    Conversation.updateMany(
+      { candidateId: userId, lastSenderRole: 'candidate' },
+      { $set: { lastMessage: '' } },
+    ).exec(),
+    // What the candidate wrote in chat is theirs to erase; the thread stays for the other side.
+    Message.updateMany(
+      { senderId: userId },
+      { $set: { body: '', attachment: null, meta: null } },
     ).exec(),
   ]);
   await deleteCandidateFromSolr(userId);

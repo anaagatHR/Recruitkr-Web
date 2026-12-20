@@ -104,8 +104,6 @@ const envSchema = z.object({
   REVALIDATE_SECRET: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
   // Site Studio opens with this PIN (6-12 digits). Keep it only here, never in code.
   STUDIO_PIN: z.preprocess(emptyToUndefined, z.string().regex(/^\d{6,12}$/).optional()),
-  // Profile-completion gate on POST /jobs/apply (audit P0-3). Off unless set to
-  // "true"/"1" so it can be enabled per environment: staging first, then prod.
   // Candidate <-> RecruitKr team chat (mobile app), answered from the OS Chat
   // page. The team account is created on first use with this email.
   // RK_INTERNAL_SECRET is shared with the OS: unset = the /internal routes
@@ -116,6 +114,8 @@ const envSchema = z.object({
   ),
   OS_API_URL: z.preprocess(emptyToUndefined, z.string().url().default('https://os-api.recruitkr.com')),
   RK_INTERNAL_SECRET: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
+  // Profile-completion gate on POST /jobs/apply (audit P0-3). Off unless set to
+  // "true"/"1" so it can be enabled per environment: staging first, then prod.
   FEATURE_APPLY_GATE: z.preprocess(
     (value) => ['true', '1', 'yes'].includes(String(emptyToUndefined(value) ?? '').toLowerCase()),
     z.boolean(),
