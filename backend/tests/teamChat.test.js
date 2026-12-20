@@ -508,9 +508,22 @@ describe('DELETE /users/me', () => {
     assert.equal(calls.applications.update.$set.fullName, 'Deleted user');
     assert.equal(calls.applications.update.$set.email, '');
     assert.equal(calls.applications.update.$set.phone, '');
+    for (const field of ['notes', 'college', 'currentCity', 'skills', 'experience']) {
+      assert.ok(field in calls.applications.update.$unset, field);
+    }
     // DPDP erasure: what the candidate wrote in chat goes too.
     assert.equal(String(calls.messages.filter.senderId), id);
     assert.deepEqual(calls.messages.update.$set, { body: '', attachment: null, meta: null });
+  });
+
+  it("a deleted account's still-unexpired token is refused at once", async () => {
+    const id = oid();
+    // Token issued in the same second as the deletion: passwordChangedAt alone lets it through.
+    stub(User, 'findById', () =>
+      chain({ id, role: 'candidate', passwordChangedAt: new Date(), deletedAt: new Date() }),
+    );
+    const res = await del(signAccessToken({ userId: id, role: 'candidate' }), {});
+    assert.equal(res.status, 401);
   });
 
   it('needs no password for a Google account', async () => {

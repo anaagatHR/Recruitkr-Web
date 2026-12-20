@@ -548,8 +548,11 @@ export const deleteMyAccount = asyncHandler(async (req, res) => {
     ...sentFiles.map((msg) => msg.attachment?.fileId),
   ].filter(Boolean);
   const results = await Promise.allSettled(fileIds.map((fileId) => deleteImageKitFile(fileId)));
-  const failed = results.filter((result) => result.status === 'rejected').length;
-  if (failed) console.warn('[account-delete] some files could not be deleted', { userId, failed });
+  // ImageKit ids (not personal data), logged so a failed delete can still be done by hand.
+  const failedFileIds = fileIds.filter((_, index) => results[index].status === 'rejected');
+  if (failedFileIds.length) {
+    console.warn('[account-delete] files not deleted, remove by hand', { userId, failedFileIds });
+  }
 
   await Promise.all([
     Resume.deleteOne({ candidateUserId: userId }).exec(),
@@ -567,7 +570,18 @@ export const deleteMyAccount = asyncHandler(async (req, res) => {
           portfolioUrl: '',
           resumePath: '',
         },
-        $unset: { resumeData: '' },
+        // Fields that together identify the person (DPDP erasure); the job and status stay.
+        $unset: {
+          resumeData: '',
+          notes: '',
+          qualification: '',
+          college: '',
+          currentCity: '',
+          skills: '',
+          experience: '',
+          experienceLabel: '',
+          preferredLocation: '',
+        },
       },
     ).exec(),
     Conversation.updateMany(
@@ -575,7 +589,8 @@ export const deleteMyAccount = asyncHandler(async (req, res) => {
       { $set: { candidateName: DELETED_USER_NAME, candidateSnapshot: { fullName: DELETED_USER_NAME } } },
     ).exec(),
     Conversation.updateMany(
-      { candidateId: userId, lastSenderRole: 'candidate' },
+      // 'system' too: the apply line reads "<Full name> has applied for ...".
+      { candidateId: userId, lastSenderRole: { $in: ['candidate', 'system'] } },
       { $set: { lastMessage: '' } },
     ).exec(),
     // What the candidate wrote in chat is theirs to erase; the thread stays for the other side.

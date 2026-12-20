@@ -531,8 +531,8 @@ export const oauthExchange = asyncHandler(async (req, res) => {
     throw new ApiError(StatusCodes.UNAUTHORIZED, 'Invalid or expired sign-in code');
   }
 
-  const user = await User.findById(entry.userId).select('email role').lean();
-  if (!user) {
+  const user = await User.findById(entry.userId).select('email role deletedAt isTeamAccount').lean();
+  if (!user || isSignInBlocked(user)) {
     throw new ApiError(StatusCodes.UNAUTHORIZED, 'Account no longer exists');
   }
 
@@ -718,7 +718,7 @@ export const refresh = asyncHandler(async (req, res) => {
       .select('+refreshTokenHash +refreshTokenJti +refreshTokenExpiresAt')
       .exec();
 
-    if (!user || !user.refreshTokenHash || !user.refreshTokenJti) {
+    if (!user || isSignInBlocked(user) || !user.refreshTokenHash || !user.refreshTokenJti) {
       console.warn('[auth] refresh rejected: missing persisted token state', {
         userId: payload.sub,
       });
