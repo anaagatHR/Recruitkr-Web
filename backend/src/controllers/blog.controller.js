@@ -14,7 +14,7 @@ const imageKitHost = imageKitEndpointUrl.host;
 const imageKitBasePath = imageKitEndpointUrl.pathname.replace(/\/$/, '');
 const blogImagePathPrefix = `${imageKitBasePath}${BLOG_IMAGE_FOLDER}/`.replace(/\/{2,}/g, '/');
 
-const toSlug = (value) =>
+export const toSlug = (value) =>
   value
     .toLowerCase()
     .trim()
@@ -22,7 +22,7 @@ const toSlug = (value) =>
     .replace(/^-+|-+$/g, '')
     .replace(/-{2,}/g, '-');
 
-const ensureUniqueSlug = async (baseSlug, excludeId) => {
+export const ensureUniqueSlug = async (baseSlug, excludeId) => {
   const rootSlug = toSlug(baseSlug);
   let candidate = rootSlug;
   let counter = 1;
@@ -47,7 +47,7 @@ const imageTagPattern = /<img[^>]+src=(["'])([^"']+)\1[^>]*>/gi;
 // <blockquote> and <pre> (collapsing whitespace would corrupt <pre> code).
 const cleanHtml = (value = '') => value.trim();
 
-const htmlToParagraphs = (value = '') => {
+export const htmlToParagraphs = (value = '') => {
   const normalized = value
     .replace(/<\/(p|div|h1|h2|h3|h4|h5|h6|li)>/gi, '$&\n')
     .replace(/<br\s*\/?>/gi, '\n')
@@ -248,7 +248,7 @@ const resolveCoverImage = (raw) => {
   return typeof url === 'string' && url.trim() ? url.trim() : null;
 };
 
-const serializeBlogPost = (post) => {
+export const serializeBlogPost = (post) => {
   const raw = typeof post?.toObject === 'function' ? post.toObject() : post;
   const contentArray = Array.isArray(raw?.content) ? raw.content.filter(Boolean) : [];
   const tags = Array.isArray(raw?.tags)
