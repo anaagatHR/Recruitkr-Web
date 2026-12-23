@@ -21,6 +21,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { Link } from "@/compat/router";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
+import { whatsappLink } from "@/lib/whatsapp";
 import { formatJobCount } from "@/lib/stats";
 import { useBoard } from "@/components/HeroLive";
 import { JOB_TYPES, matchesFilter, parseFilterList, WORK_MODES, type Job } from "@/lib/jobs";
@@ -34,6 +35,8 @@ type RatingCard = {
   accent: string;
   href: string;
   image: string;
+  /** Link text on the card, in the visitor's own voice. */
+  cta: string;
 };
 
 /** Jobs the card's own link lists: the /jobs?type=…&mode=… page applies exactly this filter to the same board. */
@@ -57,12 +60,19 @@ const AMBER = "#e59f56";
 // badge and the page it opened was the single most trust-damaging thing in the
 // site audit. The badge is simply omitted until the number is known.
 const jobProfiles: RatingCard[] = [
-  { title: "Corporate Jobs", subtitle: "Full-time office roles across sectors", icon: Building2, accent: NAVY, href: "/jobs?type=Full-time", image: "/assets/hero-team-1.webp" },
-  { title: "Work From Home", subtitle: "Remote roles for flexible schedules", icon: Laptop, accent: GREEN, href: "/jobs?mode=Remote", image: "/assets/hero-team-2.webp" },
-  { title: "Freelance / Contract", subtitle: "Project-based work for self-starters", icon: Rocket, accent: AMBER, href: "/jobs?type=Contract", image: "/assets/hero-team-3.webp" },
-  { title: "Internship", subtitle: "Paid internships to kick-start your career", icon: GraduationCap, accent: NAVY, href: "/jobs?type=Internship", image: "/images/hero/recruitkr-internship-program.webp" },
-  { title: "Gig / Part-time", subtitle: "Short-term and side-hustle roles", icon: Clock, accent: GREEN, href: "/jobs?type=Part-time", image: "/assets/hero-bg.jpg" },
-  { title: "All openings", subtitle: "Every live role on the board", icon: Sparkles, accent: AMBER, href: "/jobs", image: "/assets/hero-team-2.webp" },
+  { title: "Office jobs", subtitle: "A steady role, a good team and a clear path ahead.", cta: "Find my office job", icon: Building2, accent: NAVY, href: "/jobs?type=Full-time", image: "/images/jobs/office.webp" },
+  { title: "Work from home", subtitle: "Do good work without leaving your family or your city.", cta: "Find work from home", icon: Laptop, accent: GREEN, href: "/jobs?mode=Remote", image: "/images/jobs/home.webp" },
+  { title: "Freelance and contract", subtitle: "Your skill, your projects, your terms.", cta: "Find my next project", icon: Rocket, accent: AMBER, href: "/jobs?type=Contract", image: "/images/jobs/freelance.webp" },
+  { title: "Internships", subtitle: "Your first step, with someone to guide you.", cta: "Start my career", icon: GraduationCap, accent: NAVY, href: "/jobs?type=Internship", image: "/images/jobs/internship.webp" },
+  { title: "Part-time work", subtitle: "Earn around your studies, home or main job.", cta: "Find part-time work", icon: Clock, accent: GREEN, href: "/jobs?type=Part-time", image: "/images/hero/recruitkr-candidate-placement-handshake.webp" },
+  { title: "Not sure yet?", subtitle: "See every open job and find what suits you.", cta: "Show me everything", icon: Sparkles, accent: AMBER, href: "/jobs", image: "/images/hero/recruitkr-team-recruiters-jaipur.webp" },
+];
+
+const TEAM_FACES = [
+  { name: "Nisha", image: "/team/nisha.jpg" },
+  { name: "Komal", image: "/team/komal.jpg" },
+  { name: "Aarti", image: "/team/aarti.jpg" },
+  { name: "Ayush", image: "/team/ayush.jpg" },
 ];
 
 // `short` is the phone copy. The four stages have to fit one viewport there, so
@@ -133,43 +143,35 @@ function CategoryCard({ card }: { card: RatingCard }) {
           legible — these are candid photos, so their top-right corner can be
           any brightness. The image scales slightly on hover, the card itself
           lifts; both are cheap transforms, no layout work. */}
-      <div className="relative h-32 w-full shrink-0 overflow-hidden sm:h-36">
+      <div className="relative h-40 w-full shrink-0 overflow-hidden sm:h-44">
         <Image
           src={card.image}
           alt=""
           aria-hidden
           fill
           sizes="(max-width: 640px) 80vw, 340px"
-          className="object-cover object-center transition-transform duration-500 group-hover/card:scale-105"
+          className="object-cover object-[50%_30%] transition-transform duration-500 group-hover/card:scale-105"
         />
         <span
           aria-hidden
-          className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/25"
+          className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent"
         />
-        {/* Accent wash in the card's own colour, so the six cards stay a set
-            rather than six unrelated photos. */}
-        <span
-          aria-hidden
-          className="absolute inset-0 opacity-45 mix-blend-multiply transition-opacity duration-300 group-hover/card:opacity-25"
-          style={{ backgroundColor: card.accent }}
-        />
-
         {card.jobCount ? (
           <div className="absolute right-3 top-3">
             <JobCountBadge jobCount={card.jobCount} accent={card.accent} />
           </div>
         ) : null}
+      </div>
 
-        {/* Icon badge straddles the photo edge and ties the header to the body. */}
+      <div className="relative flex flex-1 flex-col p-4 pt-8 sm:p-5 sm:pt-9">
+        {/* Icon badge straddles the photo edge and ties the header to the body.
+            It lives in the body: the photo box clips anything that overhangs it. */}
         <span
-          className="absolute -bottom-5 left-4 flex h-11 w-11 items-center justify-center rounded-xl border border-white/70 shadow-md transition-transform duration-300 group-hover/card:scale-110 sm:h-12 sm:w-12 sm:rounded-2xl"
+          className="absolute -top-6 left-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-100 shadow-md transition-transform duration-300 group-hover/card:scale-110 sm:h-12 sm:w-12 sm:rounded-2xl"
           style={{ backgroundColor: "#fff", color: card.accent }}
         >
           <Icon size={22} />
         </span>
-      </div>
-
-      <div className="flex flex-1 flex-col p-4 pt-8 sm:p-5 sm:pt-9">
         <h3 className="font-bold text-slate-900 transition-colors duration-200 group-hover/card:text-[color:var(--accent)] text-base sm:text-lg">
           {card.title}
         </h3>
@@ -178,7 +180,7 @@ function CategoryCard({ card }: { card: RatingCard }) {
         {/* mt-auto keeps the footer rows aligned across cards when a subtitle wraps. */}
         {/* Brand blue, not the card accent: green/amber text on white fails AA (2.2–3:1). */}
         <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-rk-brand">
-          Browse roles
+          {card.cta}
           <ArrowRight size={15} className="transition-transform duration-200 group-hover/card:translate-x-1" />
         </span>
       </div>
@@ -351,27 +353,47 @@ export default function JobShowcase() {
   return (
     <section className="bg-white py-14 sm:py-20">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        {/* No heading above the rail: the cards carry their own titles and the
-            photos say what they are, so the eyebrow/headline/subtitle block was
-            three lines of text restating them. The rail names itself for
-            assistive tech with aria-label instead, and the section still has a
-            heading further down for the four support stages.
-
-            The CTA takes the heading's place — it's the one bit of text in the
-            section, and sitting on top it reads as the opener rather than
-            something you only reach after the cards. */}
-        <div className="mb-8 flex justify-center sm:mb-10">
-          <Link
-            to="/jobs"
-            className="sheen inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#264a7f] via-[#2f5b98] to-[#69a44f] px-7 py-3.5 text-sm font-semibold text-white transition-transform duration-300 hover:-translate-y-1"
-          >
-            Browse all jobs
-            <ArrowRight size={15} />
-          </Link>
-        </div>
+        <Reveal as="div" className="mx-auto mb-8 max-w-2xl text-center sm:mb-10">
+          <h2 className="font-heading text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
+            Kaam aapka, <span className="text-[#264a7f]">saath hamara</span>
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            What kind of work fits your life right now? Pick one, and we&apos;ll help you
+            get there. It&apos;s always free for job seekers.
+          </p>
+        </Reveal>
 
         <div className="mb-12 sm:mb-14">
           <CategoryRail cards={cards} />
+        </div>
+
+        {/* Real people from the team, so the offer of help has faces on it. */}
+        <div className="mx-auto mb-12 flex max-w-4xl flex-col items-center gap-4 rounded-3xl bg-slate-50 p-5 text-center ring-1 ring-slate-200 sm:mb-14 sm:flex-row sm:gap-6 sm:text-left">
+          <div className="flex shrink-0 -space-x-3">
+            {TEAM_FACES.map((person) => (
+              <span key={person.name} className="relative h-14 w-14 overflow-hidden rounded-full ring-[3px] ring-white">
+                <Image src={person.image} alt={person.name} fill sizes="56px" className="origin-[50%_38%] scale-[1.7] object-cover object-[50%_25%]" />
+              </span>
+            ))}
+          </div>
+          <div className="flex-1">
+            <p className="font-heading text-base font-bold text-slate-900 sm:text-lg">
+              Confused? Talk to us, in Hindi or English.
+            </p>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              Nisha, Komal, Aarti and Ayush are part of our team in Jaipur.
+            </p>
+          </div>
+          <a
+            href={whatsappLink("Hi RecruitKr, I need help choosing the right job.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-[#264a7f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#1f3d69] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#264a7f] focus-visible:ring-offset-2"
+          >
+            Chat on WhatsApp
+            <ArrowRight aria-hidden size={15} />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
         </div>
 
         {/* Access → Train → Recruit → Manage is a sequence, not four unrelated
@@ -478,4 +500,4 @@ export default function JobShowcase() {
       </div>
     </section>
   );
-}
+}
