@@ -287,15 +287,39 @@ const buildPublishedBlogQuery = () => ({
   ],
 });
 
+const LIST_PAGE_MAX = 200;
+const intParam = (value, fallback, min, max) => {
+  const n = Number.parseInt(`${value ?? ''}`, 10);
+  return Number.isFinite(n) ? Math.min(Math.max(n, min), max) : fallback;
+};
+
+/**
+ * Pages of posts, newest first: ?page=1&limit=200 (limit at most 200). It used to stop at the
+ * first 200, so once there were more, the oldest posts fell out of /blog and the sitemap.
+ * meta.pages says how many pages there are. ?fields=summary leaves out the post body
+ * (contentHtml, content), which lists and the sitemap don't use: 200 full posts are ~2.8 MB.
+ */
 export const listPublishedBlogPosts = asyncHandler(async (req, res) => {
   const publishedOnly = `${req.query?.published ?? ''}` === 'true';
+  const summary = `${req.query?.fields ?? ''}` === 'summary';
   const query = publishedOnly ? buildPublishedBlogQuery() : {};
+  const limit = intParam(req.query?.limit, LIST_PAGE_MAX, 1, LIST_PAGE_MAX);
+  const page = intParam(req.query?.page, 1, 1, 100000);
   // .lean() returns plain objects (no Mongoose document hydration), which is
   // markedly faster for a read-only list; serializeBlogPost handles plain docs.
-  const posts = await BlogPost.find(query).sort({ publishedAt: -1, createdAt: -1 }).limit(200).lean();
-  const normalizedPosts = posts.map(serializeBlogPost);
-  console.info('[blog:listPublished]', { publishedOnly, count: normalizedPosts.length });
-  res.json({ success: true, blogPosts: normalizedPosts, meta: { count: normalizedPosts.length } });
+  // _id breaks ties so a post never shows on two pages or on none.
+  const [posts, total] = await Promise.all([
+    BlogPost.find(query).sort({ publishedAt: -1, createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    BlogPost.countDocuments(query),
+  ]);
+  const normalizedPosts = posts.map(serializeBlogPost).map((post) =>
+    summary ? { ...post, contentHtml: '', content: [] } : post);
+  console.info('[blog:listPublished]', { publishedOnly, summary, page, count: normalizedPosts.length, total });
+  res.json({
+    success: true,
+    blogPosts: normalizedPosts,
+    meta: { count: normalizedPosts.length, total, page, limit, pages: Math.max(1, Math.ceil(total / limit)) },
+  });
 });
 
 export const getPublishedBlogPostBySlug = asyncHandler(async (req, res) => {
