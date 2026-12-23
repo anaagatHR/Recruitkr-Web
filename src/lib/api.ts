@@ -54,6 +54,7 @@ const resolveApiBase = (): string => {
   return trimTrailingSlash(configured || "http://127.0.0.1:5000/api/v1");
 };
 
+export const SSR_USER_AGENT = "RecruitKr-Web/1.0 (+https://www.recruitkr.com)";
 const API_BASE = resolveApiBase();
 // Rex and the public forms call the backend directly, not through the same-origin rewrite: the backend's
 // per-IP rate limits then see the visitor's IP instead of Vercel's shared one, and a slow reply is not cut
@@ -328,6 +329,10 @@ export const apiRequest = async <T>(path: string, options: ApiOptions = {}): Pro
   // front of the API. A Cloudflare WAF rule that skips the challenge when this
   // header carries the shared secret lets them through. Server-only env var.
   const ssrKey = typeof window === "undefined" ? process.env.API_SSR_KEY?.trim() : undefined;
+  // Cloudflare challenges the HTTP-library user agents Node's fetch sends ("node", "undici"),
+  // so server renders and the sitemap got a "Just a moment" page instead of the blog list:
+  // the sitemap shipped without a single post. A named agent passes.
+  const ssrAgent = typeof window === "undefined" ? { "User-Agent": SSR_USER_AGENT } : {};
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const isAbsoluteApiPath = path.startsWith("/api/");
   const url = /^https?:\/\//.test(path) ? path : isAbsoluteApiPath ? `${API_ROOT}${path}` : `${API_BASE}${path}`;
@@ -340,6 +345,7 @@ export const apiRequest = async <T>(path: string, options: ApiOptions = {}): Pro
       headers: {
         ...(isFormData ? {} : { "Content-Type": "application/json" }),
         ...authHeader,
+        ...ssrAgent,
         ...(ssrKey ? { "X-RecruitKr-SSR": ssrKey } : {}),
         ...headers,
       },
