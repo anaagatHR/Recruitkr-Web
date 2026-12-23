@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, SSR_USER_AGENT } from "@/lib/api";
 import type { SiteContent } from "@/lib/siteContentCore";
 
 export { getContent, editable } from "@/lib/siteContentCore";
@@ -14,6 +14,7 @@ export type { SiteContent } from "@/lib/siteContentCore";
 export const getPublishedContent = cache(async (): Promise<SiteContent> => {
   try {
     const res = await fetch(`${API_BASE}/site-content/published`, {
+      headers: { "User-Agent": SSR_USER_AGENT },   // Cloudflare challenges Node's own agent
       next: { tags: ["site-content"], revalidate: 300 },
       signal: AbortSignal.timeout(2000),
     });
