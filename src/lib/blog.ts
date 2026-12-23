@@ -40,6 +40,9 @@ type BlogListResponse = {
   blogPosts?: Partial<BlogPost>[];
   meta?: {
     count?: number;
+    total?: number;
+    page?: number;
+    pages?: number;
   };
 };
 
@@ -204,12 +207,32 @@ export const getCachedBlogPosts = (): BlogPost[] => {
   }
 };
 
-export const fetchBlogPosts = async () => {
-  const response = await apiGet<BlogListResponse>("/api/blogposts?published=true");
+// The API sends at most 200 posts a page; past that the oldest posts used to drop out of
+// /blog and the sitemap. Lists and the sitemap never show a post's body, so they ask for
+// summaries (no contentHtml), which keeps 200 posts to a small fraction of the full size.
+const BLOG_PAGE_SIZE = 200;
+const BLOG_MAX_PAGES = 50;
+const blogListPath = (page: number) =>
+  `/api/blogposts?published=true&fields=summary&limit=${BLOG_PAGE_SIZE}&page=${page}`;
 
-  const rawPosts = Array.isArray(response.blogPosts)
-    ? response.blogPosts
+export const fetchBlogPosts = async () => {
+  const response = await apiGet<BlogListResponse>(blogListPath(1));
+  const pages = Math.min(Math.max(1, Number(response.meta?.pages) || 1), BLOG_MAX_PAGES);
+  const rest = pages > 1
+    ? await Promise.all(Array.from({ length: pages - 1 }, (_, i) => apiGet<BlogListResponse>(blogListPath(i + 2))))
     : [];
+
+  // A post published while the pages are read can show on two of them: keep it once.
+  const seen = new Set<string>();
+  const rawPosts = [response, ...rest]
+    .flatMap((page) => (Array.isArray(page.blogPosts) ? page.blogPosts : []))
+    .filter((post) => {
+      const key = String(post._id ?? post.slug ?? "");
+      if (!key) return true;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 
   const posts = Array.isArray(rawPosts)
     ? rawPosts.map((post, index) => normalizeBlogPost(post, index))
