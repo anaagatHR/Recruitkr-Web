@@ -82,15 +82,11 @@ const ensureCandidateProfile = async ({ reqUserId, user, body = {} }) => {
   return profile;
 };
 
-const upsertCandidateResume = async ({ profile, user, body }) => {
+export const upsertCandidateResume = async ({ profile, user, body }) => {
   const existingResume = await Resume.findOne({ candidateUserId: user._id });
-  const hasExplicitResumePayload =
-    body.resumeType !== undefined ||
-    body.resumeUrl !== undefined ||
-    body.resumeFileId !== undefined ||
-    body.resumeData !== undefined;
 
-  if (!hasExplicitResumePayload && existingResume?.resumeType === 'uploaded') {
+  // Only a new PDF may replace an uploaded one. Older dashboard tabs send "generated" on every save.
+  if (body.resumeType !== 'uploaded' && existingResume?.resumeType === 'uploaded') {
     return {
       resumeLocation: existingResume.resumeUrl || '',
       resumeFileId: existingResume.resumeFileId || '',
@@ -133,14 +129,6 @@ const upsertCandidateResume = async ({ profile, user, body }) => {
         resumeFileId: savedResume?.resumeFileId || '',
         resumeFileName: savedResume?.resumeFileName || '',
       };
-  }
-
-  if (existingResume?.resumeType === 'uploaded' && existingResume.resumeFileId) {
-    try {
-      await deleteImageKitFile(existingResume.resumeFileId);
-    } catch (error) {
-      console.error('[resume] failed to delete previous uploaded resume', error);
-    }
   }
 
   // Generated resumes are a projection of the profile (audit P1-3); any
