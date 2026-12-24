@@ -8,9 +8,6 @@ import TeamConstellation from "@/components/team/TeamConstellation";
 import { useCentreItem } from "@/hooks/useCentreItem";
 import { fetchTeamMembers, getCachedTeamMembers, type TeamMember } from "@/lib/team";
 
-const INITIAL_TEAM_COUNT = 8;
-const TEAM_COUNT_STEP = 8;
-
 // The team as shown while the CRM's `teammembers` collection is empty (it is
 // today, so this is what the live page renders). As soon as the CRM returns
 // members, its list replaces this one entirely.
@@ -257,7 +254,7 @@ const MemberCard = ({
         <p className={`mt-1 font-semibold text-[#a9d68d] ${lead ? "text-base" : "text-sm"}`}>
           {sentenceCase(member.role) || "RecruitKr Team"}
         </p>
-        <p className={`mt-3 text-white/80 ${lead ? "max-w-xl text-base leading-relaxed" : "line-clamp-3 text-sm leading-6"}`}>
+        <p className={`mt-3 text-white/80 ${lead ? "max-w-xl text-base leading-relaxed" : "text-sm leading-6"}`}>
           {member.summary || "Helping candidates and employers move forward with confidence."}
         </p>
         <SocialLinks member={member} className={lead ? "mt-5" : "mt-auto pt-4"} />
@@ -271,7 +268,6 @@ const TeamSection = () => {
   // first client render matches the server (avoids a hydration mismatch).
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
-  const [visibleCount, setVisibleCount] = useState(INITIAL_TEAM_COUNT);
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
   const centred = useCentreItem(cardRefs);
   // Site Studio preview: offer the built-in people for import into the team list.
@@ -289,7 +285,6 @@ const TeamSection = () => {
         const response = await fetchTeamMembers();
         startTransition(() => {
           setTeamMembers(response.length > 0 ? response : DUMMY_TEAM);
-          setVisibleCount(INITIAL_TEAM_COUNT);
         });
       } catch (err) {
         console.error("[TeamSection] failed to load team members", err);
@@ -309,9 +304,7 @@ const TeamSection = () => {
     return aBoss - bBoss;
   });
 
-  const displayed = ordered.slice(0, visibleCount);
-  const hasMore = visibleCount < teamMembers.length;
-  cardRefs.current.length = displayed.length;
+  cardRefs.current.length = ordered.length;
 
   return (
     // reducedMotion="user": framer-motion drops the rise-in and tilt for
@@ -350,13 +343,13 @@ const TeamSection = () => {
           )}
 
           {/* Leader across the top, everyone else in an even grid below. */}
-          {!loading && displayed.length > 0 && (
+          {!loading && ordered.length > 0 && (
             <div className="mx-auto max-w-6xl">
-              <MemberCard member={displayed[0]} index={0} centred={centred === 0} cardRefs={cardRefs} lead />
+              <MemberCard member={ordered[0]} index={0} centred={centred === 0} cardRefs={cardRefs} lead />
 
-              {displayed.length > 1 && (
+              {ordered.length > 1 && (
                 <div className="mt-5 grid grid-cols-1 gap-5 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {displayed.slice(1).map((member, i) => (
+                  {ordered.slice(1).map((member, i) => (
                     <MemberCard
                       key={member._id}
                       member={member}
@@ -374,28 +367,6 @@ const TeamSection = () => {
             <div className="mx-auto mt-4 max-w-md rounded-3xl bg-white/[0.06] px-6 py-12 text-center">
               <p className="text-lg font-semibold text-white">No team members available right now</p>
               <p className="mt-2 text-sm text-white/75">Please check back soon for updates from the RecruitKr team.</p>
-            </div>
-          )}
-
-          {!loading && teamMembers.length > INITIAL_TEAM_COUNT && (
-            <div className="mt-10 flex justify-center">
-              {hasMore ? (
-                <button
-                  type="button"
-                  onClick={() => setVisibleCount((c) => Math.min(c + TEAM_COUNT_STEP, teamMembers.length))}
-                  className="min-h-[48px] rounded-full bg-white px-6 text-sm font-semibold text-[#16305a] transition-colors hover:bg-[#e6eef9]"
-                >
-                  Show more team members
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setVisibleCount(INITIAL_TEAM_COUNT)}
-                  className="min-h-[48px] rounded-full bg-white/10 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/20"
-                >
-                  Show less
-                </button>
-              )}
             </div>
           )}
         </div>
