@@ -8,7 +8,13 @@ import Footer from "@/components/Footer";
 import JobCard from "@/components/job/JobCard";
 import FomoTicker from "@/components/job/FomoTicker";
 import { CITIES, matchCity } from "@/lib/locations";
-import { fetchJobs, fetchJobsPage, JOB_TYPES, matchesFilter, JOBS_PAGE_SIZE as PAGE_SIZE, parseFilterList, pluralize, WORK_MODES, type Job } from "@/lib/jobs";
+import { fetchJobs, fetchJobsPage, JOB_TYPES, matchesFilter, matchesSearch, JOBS_PAGE_SIZE as PAGE_SIZE, parseFilterList, pluralize, remoteAsMode, WORK_MODES, type Job } from "@/lib/jobs";
+
+// `?type=` / `?mode=` preset the filter chips, so the homepage category cards can
+// deep-link straight into a filtered list. Unknown values are dropped.
+const paramList = (search: string, key: string, allowed: readonly string[]): string[] =>
+  parseFilterList(new URLSearchParams(search).get(key), allowed);
+const filtersIn = (search: string) => remoteAsMode(paramList(search, "type", JOB_TYPES), paramList(search, "mode", WORK_MODES));
 
 export default function JobsScreen({
   initialJobs = [],
@@ -27,16 +33,15 @@ export default function JobsScreen({
 }) {
   const routeLocation = useLocation();
   const initialSearch = new URLSearchParams(routeLocation.search).get("search") ?? "";
-  // `?type=` / `?mode=` preset the filter chips, so the homepage category cards can
-  // deep-link straight into a filtered list. Unknown values are dropped.
-  const paramList = (search: string, key: string, allowed: readonly string[]): string[] =>
-    parseFilterList(new URLSearchParams(search).get(key), allowed);
+  const urlFilters = filtersIn(routeLocation.search);
+  /** Every open job, for searching and filtering: undefined while loading, null if it failed. */
+  const [board, setBoard] = useState<Job[] | null>();
   const [jobs, setJobs] = useState<Job[]>(initialJobs);
   const [loading, setLoading] = useState(initialJobs.length === 0);
   const [query, setQuery] = useState(initialSearch);
   const [location, setLocation] = useState(new URLSearchParams(routeLocation.search).get("location") ?? "");
-  const [activeTypes, setActiveTypes] = useState<string[]>(() => paramList(routeLocation.search, "type", JOB_TYPES));
-  const [activeModes, setActiveModes] = useState<string[]>(() => paramList(routeLocation.search, "mode", WORK_MODES));
+  const [activeTypes, setActiveTypes] = useState<string[]>(urlFilters.types);
+  const [activeModes, setActiveModes] = useState<string[]>(urlFilters.modes);
   const [sort, setSort] = useState<"recent" | "salary">("recent");
 
   // Infinite scroll: pages load one at a time as the sentinel div nears the
@@ -57,9 +62,20 @@ export default function JobsScreen({
   useEffect(() => {
     setQuery(new URLSearchParams(routeLocation.search).get("search") ?? "");
     setLocation(new URLSearchParams(routeLocation.search).get("location") ?? "");
-    setActiveTypes(paramList(routeLocation.search, "type", JOB_TYPES));
-    setActiveModes(paramList(routeLocation.search, "mode", WORK_MODES));
+    const { types, modes } = filtersIn(routeLocation.search);
+    setActiveTypes(types);
+    setActiveModes(modes);
   }, [routeLocation.search]);
+
+  useEffect(() => {
+    let active = true;
+    fetchJobs().then(({ jobs, live }) => {
+      if (active) setBoard(live ? jobs : null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
 
   useEffect(() => {
     // Server already provided page 1 — render it instantly, no client refetch.
@@ -112,9 +128,16 @@ export default function JobsScreen({
     }
   }, []);
 
+  const isFiltering = Boolean(query.trim() || location.trim() || activeTypes.length || activeModes.length);
+  // The server sends one page, or only the jobs matching the URL's filter, so narrowing it (or undoing that) needs the whole board.
+  const needsBoard = isFiltering || urlFilters.types.length > 0 || urlFilters.modes.length > 0;
+  const source = needsBoard && board ? board : jobs;
+  // A narrowed view only falls back to paging when the whole board could not be loaded.
+  const canLoadMore = hasMore && (!needsBoard || board === null);
+
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || loading || !hasMore) return;
+    if (!el || loading || !canLoadMore) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) void loadMore();
@@ -124,9 +147,8 @@ export default function JobsScreen({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [loadMore, loading, hasMore]);
+  }, [loadMore, loading, canLoadMore]);
 
-  const isFiltering = Boolean(query.trim() || location.trim() || activeTypes.length || activeModes.length);
   // The server knows the page count when it rendered the list; after a browser-side load, the total does.
   const pageCount = totalPages > 1 ? totalPages : Math.ceil((total ?? 0) / PAGE_SIZE);
 
@@ -136,15 +158,9 @@ export default function JobsScreen({
   const filtered = useMemo(() => {
     // A known city name (the hero sends "Jaipur") filters like its landing page: Jaipur jobs store a neighbourhood, not the city.
     const city = CITIES.find((c) => c.name.toLowerCase() === location.trim().toLowerCase());
-    let result = jobs.filter((job) => {
-      const q = query.trim().toLowerCase();
-      const matchesQuery =
-        !q ||
-        job.title.toLowerCase().includes(q) ||
-        (job.company ?? "").toLowerCase().includes(q) ||
-        (job.skills?.some((s) => s.toLowerCase().includes(q)) ?? false);
+    let result = source.filter((job) => {
       const matchesLocation = !location.trim() || (city ? matchCity([job], city).length > 0 : job.location.toLowerCase().includes(location.trim().toLowerCase()));
-      return matchesQuery && matchesLocation && matchesFilter(job, activeTypes, activeModes);
+      return matchesSearch(job, query) && matchesLocation && matchesFilter(job, activeTypes, activeModes);
     });
     result = [...result].sort((a, b) =>
       sort === "recent"
@@ -152,14 +168,22 @@ export default function JobsScreen({
         : (b.salaryMax ?? 0) - (a.salaryMax ?? 0),
     );
     return result;
-  }, [jobs, query, location, activeTypes, activeModes, sort]);
+  }, [source, query, location, activeTypes, activeModes, sort]);
+  // Until the whole board is in, a narrowed count or "No jobs match" could be wrong.
+  const searching = isFiltering && board === undefined && (hasMore || filtered.length === 0);
 
   // min-h-[40px] keeps every filter chip a comfortable thumb target on a phone;
   // at py-1.5 they measured 34px, under the ~44px touch guideline.
   const chip = (active: boolean) =>
-    `inline-flex min-h-[40px] items-center rounded-full border px-4 py-2 text-sm font-medium transition ${
+    `inline-flex min-h-[40px] items-center rounded-full border px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-50 ${
       active ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/40"
     }`;
+
+  // Disabled rather than hidden, so the list below doesn't jump when the board arrives. Active chips stay clickable.
+  const chipProps = (active: boolean, types: string[], modes: string[]) => {
+    const empty = !active && board?.some((job) => matchesFilter(job, types, modes)) === false;
+    return { type: "button", "aria-pressed": active, disabled: empty, title: empty ? "No openings right now" : undefined, className: chip(active) } as const;
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -216,8 +240,8 @@ export default function JobsScreen({
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Job type</p>
               <div className="flex flex-wrap gap-2">
-                {JOB_TYPES.map((t) => (
-                  <button key={t} type="button" aria-pressed={activeTypes.includes(t)} onClick={() => toggle(activeTypes, setActiveTypes, t)} className={chip(activeTypes.includes(t))}>
+                {JOB_TYPES.filter((t) => t !== "Remote").map((t) => (
+                  <button key={t} {...chipProps(activeTypes.includes(t), [t], activeModes)} onClick={() => toggle(activeTypes, setActiveTypes, t)}>
                     {t}
                   </button>
                 ))}
@@ -227,7 +251,7 @@ export default function JobsScreen({
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Work mode</p>
               <div className="flex flex-wrap gap-2">
                 {WORK_MODES.map((m) => (
-                  <button key={m} type="button" aria-pressed={activeModes.includes(m)} onClick={() => toggle(activeModes, setActiveModes, m)} className={chip(activeModes.includes(m))}>
+                  <button key={m} {...chipProps(activeModes.includes(m), activeTypes, [m])} onClick={() => toggle(activeModes, setActiveModes, m)}>
                     {m}
                   </button>
                 ))}
@@ -243,13 +267,13 @@ export default function JobsScreen({
                   more are available, "68 jobs found" once they're all in, and
                   the plain filtered count when the visitor has narrowed it. */}
               <p className="text-sm text-muted-foreground" aria-live="polite">
-                {loading
+                {loading || searching
                   ? "Loading jobs..."
                   : loadError
                     ? "Jobs couldn't be loaded"
                   : isFiltering
                     ? `${pluralize(filtered.length, "job")} match your filters`
-                    : hasMore && total && total > filtered.length
+                    : canLoadMore && total && total > filtered.length
                       ? `Showing ${filtered.length} of ${pluralize(total, "job")}`
                       : `${pluralize(filtered.length, "job")} found`}
               </p>
@@ -267,7 +291,7 @@ export default function JobsScreen({
               </select>
             </div>
 
-            {loading ? (
+            {loading || (searching && filtered.length === 0) ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div key={i} className="h-56 animate-pulse rounded-2xl border border-border bg-muted/50" />
@@ -284,7 +308,7 @@ export default function JobsScreen({
                   Try again
                 </button>
               </div>
-            ) : filtered.length === 0 && !hasMore ? (
+            ) : filtered.length === 0 && !canLoadMore ? (
               <div className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
                 {isFiltering ? "No jobs match your filters. Try widening your search." : "No open jobs right now. New openings are added every week."}
               </div>
@@ -303,7 +327,7 @@ export default function JobsScreen({
                 keyboard / reduced-data fallback — and the thing that makes
                 the remaining pages reachable at all when IntersectionObserver
                 never fires (print, some in-app browsers). */}
-            {!loading && hasMore && (
+            {!loading && canLoadMore && (
               <div ref={sentinelRef} className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
                 {loadingMore ? (
                   <>
@@ -338,7 +362,7 @@ export default function JobsScreen({
                 ))}
               </nav>
             )}
-            {!loading && !hasMore && filtered.length > 0 && (
+            {!loading && !searching && !canLoadMore && filtered.length > 0 && (
               <p className="py-8 text-center text-xs text-muted-foreground">
                 You&apos;ve seen all {pluralize(filtered.length, "job")}.
               </p>

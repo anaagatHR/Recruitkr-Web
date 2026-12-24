@@ -334,6 +334,23 @@ export const workModeOf = (fields: { modes?: string[]; location?: string; title?
   return { mode: "On-site", known: false };
 };
 
+/** The /jobs?search=… match: title, company or skill contains the text. */
+export const matchesSearch = (job: Pick<Job, "title" | "company" | "skills">, search: string) => {
+  const q = search.trim().toLowerCase();
+  return (
+    !q ||
+    job.title.toLowerCase().includes(q) ||
+    (job.company ?? "").toLowerCase().includes(q) ||
+    (job.skills?.some((skill) => skill.toLowerCase().includes(q)) ?? false)
+  );
+};
+
+/** Remote is offered once, as a work mode; ?type=Remote links still mean it. */
+export const remoteAsMode = (types: readonly string[], modes: readonly string[]) =>
+  types.includes("Remote")
+    ? { types: types.filter((type) => type !== "Remote"), modes: [...new Set([...modes, "Remote"])] }
+    : { types: [...types], modes: [...modes] };
+
 /**
  * The /jobs?type=…&mode=… filter. The listing, its empty state and the
  * homepage category counts all use this. A type or mode the posting never
@@ -342,11 +359,25 @@ export const workModeOf = (fields: { modes?: string[]; location?: string; title?
  */
 export const matchesFilter = (
   job: Pick<Job, "type" | "workMode" | "typeKnown" | "workModeKnown">,
-  types: readonly string[],
-  modes: readonly string[],
-) =>
-  (!types.length || (job.typeKnown !== false && types.includes(job.type))) &&
-  (!modes.length || (job.workModeKnown !== false && modes.includes(job.workMode)));
+  wantedTypes: readonly string[],
+  wantedModes: readonly string[],
+) => {
+  const { types, modes } = remoteAsMode(wantedTypes, wantedModes);
+  return (
+    (!types.length || (job.typeKnown !== false && types.includes(job.type))) &&
+    (!modes.length || (job.workModeKnown !== false && modes.includes(job.workMode)))
+  );
+};
+
+/** The description's own "Experience: …" line, cut after the years ("1–3 years in sales" → "1–3 years"). */
+const statedExperience = (description: string) => {
+  const stated = description
+    .match(/^[ \t•*-]*experience(?: required)?[ \t]*:[ \t]*(\S.*)$/im)?.[1]
+    .replace(/(\b(?:years?|yrs?)\b).*$/i, "$1")
+    .trim();
+  // A whole sentence is not a fact for the job card; it stays in the description.
+  return stated && stated.length <= 30 ? stated : undefined;
+};
 
 /** Maps Express /jobs payloads (jobTitle, companyName, _id, …) to the UI Job shape. */
 export function normalizeApiJob(raw: unknown): Job | null {
@@ -382,7 +413,7 @@ export function normalizeApiJob(raw: unknown): Job | null {
     description,
   });
   const { mode: workMode, known: workModeKnown } = workModeOf({
-    modes: list(record.workModes).concat(list([record.workMode ?? record.work_mode])),
+    modes: list(record.workModes).concat(list([record.workMode ?? record.work_mode]), type === "Remote" ? [type] : []),
     location,
     title,
   });
@@ -403,7 +434,7 @@ export function normalizeApiJob(raw: unknown): Job | null {
     workModeKnown,
     salaryMin: salaryMin && salaryMin > 0 ? salaryMin : undefined,
     salaryMax: salaryMax && salaryMax > 0 ? salaryMax : undefined,
-    experience: asString(record.experience ?? record.experienceRequired, "Not specified") || "Not specified",
+    experience: asString(record.experience ?? record.experienceRequired) || statedExperience(description) || "Not specified",
     sector: asString(record.sector ?? record.department ?? record.category, "General") || "General",
     skills: Array.isArray(record.skills)
       ? record.skills.map((skill) => asString(skill)).filter(Boolean)

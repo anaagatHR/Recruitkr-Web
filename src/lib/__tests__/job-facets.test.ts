@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { matchesFilter, normalizeApiJob } from "../jobs";
+import { formatExperience, jobFacts, matchesFilter, matchesSearch, normalizeApiJob, remoteAsMode } from "../jobs";
 import { CITIES, citySlugsFor, matchCity } from "../locations";
 
 const job = (fields: Record<string, unknown>) =>
@@ -87,5 +87,73 @@ describe("matchesFilter", () => {
     // The unstated Full-time / On-site defaults are not counted as Full-time or On-site jobs.
     assert.equal(jobs.filter((j) => matchesFilter(j, ["Full-time"], [])).length, 0);
     assert.equal(jobs.filter((j) => matchesFilter(j, [], ["On-site"])).length, 0);
+  });
+});
+
+describe("text search", () => {
+  const pantaloons = job({ jobTitle: "Sales Executive", companyName: "Pantaloons", skills: ["Retail"] });
+
+  it("finds a company's own jobs by name, any case or padding, and no others", () => {
+    const board = [pantaloons, job({ companyName: "Asha Group (Real Estate)" }), job({ companyName: "" })];
+    assert.deepEqual(board.filter((j) => matchesSearch(j, " pantaloons ")), [pantaloons]);
+    assert.deepEqual(board.filter((j) => matchesSearch(j, "Asha Group (Real Estate)")), [board[1]]);
+    assert.equal(board.filter((j) => matchesSearch(j, "")).length, 3);
+  });
+
+  it("also matches the title and skills", () => {
+    assert.equal(matchesSearch(pantaloons, "sales exec"), true);
+    assert.equal(matchesSearch(pantaloons, "retail"), true);
+  });
+});
+
+describe("one Remote filter", () => {
+  it("treats ?type=Remote as the Remote work mode", () => {
+    const remote = job({ employmentType: "Full-time", workMode: "Remote" });
+    assert.equal(matchesFilter(remote, ["Remote"], []), true);
+    assert.equal(matchesFilter(job({ workMode: "On-site" }), ["Remote"], []), false);
+    assert.deepEqual(remoteAsMode(["Internship", "Remote"], ["Remote"]), { types: ["Internship"], modes: ["Remote"] });
+    assert.deepEqual(remoteAsMode(["Internship"], []), { types: ["Internship"], modes: [] });
+  });
+
+  it("finds a job whose only remote signal is its employment type", () => {
+    assert.equal(matchesFilter(job({ employmentType: "Remote" }), [], ["Remote"]), true);
+  });
+});
+
+describe("experience from the description", () => {
+  const from = (description: string, fields = {}) => job({ experienceRequired: "", description, ...fields }).experience;
+
+  it("reads the posting's own Experience line when the field is empty", () => {
+    assert.equal(from("Salary: ₹30,000\nExperience: 1–3 years in sales operations\nPositions: 1"), "1–3 years");
+    assert.equal(from("Experience: 1–2 years of front office"), "1–2 years");
+    assert.equal(from("• Experience required: 2+ years (required)"), "2+ years");
+    assert.equal(from("Experience: Freshers welcome"), "Freshers welcome");
+    assert.equal(formatExperience(from("Experience: Freshers and experienced candidates both can apply")), "");
+    const facts = jobFacts(job({ description: "Experience: 1–3 years in sales operations" }));
+    assert.deepEqual(facts.find(([label]) => label === "Experience"), ["Experience", "1–3 years experience"]);
+  });
+
+  it("always prefers the API's value, and words it with its unit", () => {
+    for (const [value, label] of [["1-3", "1–3 years experience"], ["2+", "2+ years experience"], ["0-1", "0–1 years experience"]]) {
+      const experience = from("Experience: 4–6 years in sales", { experienceRequired: value });
+      assert.equal(experience, value);
+      assert.equal(formatExperience(experience), label);
+    }
+  });
+
+  it("never guesses from prose, a salary note or a bare heading", () => {
+    for (const text of [
+      "",
+      "Salary: ₹40,000 per month (based on experience)",
+      "• Experience in clothing, fashion or garment sales preferred",
+      "A company with 10 years of experience: join us.",
+      "Experience:\nSalary: ₹20,000",
+      // Real postings that name freshers or experienced people but no years.
+      "Full-time, on-site role — freshers welcome.\nWho can apply: Male · 12th pass · Freshers welcome",
+      "Who can apply: Experienced candidates only",
+      "The workshop is hiring Experienced Carpenters.",
+    ])
+      assert.equal(from(text), "Not specified", text);
+    assert.equal(formatExperience(from("Experience: Not specified")), "");
   });
 });
