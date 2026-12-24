@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Trash2, Upload, Video } from "lucide-react";
+import { Loader2, Trash2, Upload } from "lucide-react";
+import { secondaryButtonClass } from "@/components/dashboard/ui";
 import {
   CandidateVideoItem,
   MAX_VIDEO_BYTES,
@@ -16,7 +17,7 @@ const MAX_VIDEOS = 5;
  * These are shown to employers inside the chat details panel. Self-contained so
  * it can be dropped into the dashboard without touching its other state.
  */
-const CandidateVideos = () => {
+const CandidateVideos = ({ onChange }: { onChange?: () => void }) => {
   const [videos, setVideos] = useState<CandidateVideoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -58,6 +59,7 @@ const CandidateVideos = () => {
     try {
       const created = await uploadMyVideo(file);
       setVideos((prev) => [...prev, created]);
+      onChange?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed. Please try again.");
     } finally {
@@ -71,6 +73,7 @@ const CandidateVideos = () => {
     try {
       await deleteMyVideo(id);
       setVideos((prev) => prev.filter((v) => v.id !== id));
+      onChange?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete the video.");
     } finally {
@@ -79,18 +82,9 @@ const CandidateVideos = () => {
   };
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Video className="text-primary" size={18} />
-          <h3 className="text-base font-bold text-foreground">Intro videos</h3>
-        </div>
-        <span className="text-xs text-muted-foreground">
-          {videos.length}/{MAX_VIDEOS}
-        </span>
-      </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Upload short intro or portfolio videos. Employers can watch them in the chat.
+    <div>
+      <p className="text-xs text-muted-foreground">
+        Short videos about you or your work. Employers can watch them in the chat. Up to {MAX_VIDEOS}, 50MB each. You have {videos.length}.
       </p>
 
       <input
@@ -104,7 +98,7 @@ const CandidateVideos = () => {
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={uploading || videos.length >= MAX_VIDEOS}
-        className="btn-gradient mt-4 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
+        className={`${secondaryButtonClass} mt-3`}
       >
         {uploading ? (
           <>
@@ -117,18 +111,14 @@ const CandidateVideos = () => {
         )}
       </button>
 
-      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
 
-      <div className="mt-5">
+      <div className="mt-4">
         {loading ? (
           <div className="flex justify-center py-6 text-muted-foreground">
             <Loader2 className="animate-spin" size={20} />
           </div>
-        ) : videos.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-            No videos yet. Upload one to stand out to employers.
-          </p>
-        ) : (
+        ) : videos.length === 0 ? null : (
           <div className="grid gap-4 sm:grid-cols-2">
             {videos.map((video) => (
               <div key={video.id} className="overflow-hidden rounded-xl border border-border">
@@ -139,7 +129,7 @@ const CandidateVideos = () => {
                     type="button"
                     onClick={() => onDelete(video.id)}
                     disabled={deletingId === video.id}
-                    className="shrink-0 rounded-md p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                     aria-label="Delete video"
                   >
                     {deletingId === video.id ? (
@@ -154,7 +144,7 @@ const CandidateVideos = () => {
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 };
 
