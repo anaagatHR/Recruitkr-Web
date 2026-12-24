@@ -1,14 +1,9 @@
 "use client";
 
 import {
-  ShieldCheck,
-  RefreshCcw,
   Globe,
-  UserCog,
-  Layers,
   Target,
   Eye,
-  Heart,
   Sparkles,
   ArrowRight,
   Briefcase,
@@ -17,7 +12,9 @@ import {
   Smile,
 } from "lucide-react";
 import { Link } from "@/compat/router";
+import { serifAccent } from "@/fonts/serifAccent";
 import { fact } from "@/lib/trackRecord";
+import { usps } from "@/lib/usps";
 
 // Brand palette (navy / green / amber) — keep accents on-brand across blocks.
 const NAVY = "#264a7f";
@@ -29,15 +26,6 @@ const stats = [
   { icon: Building2, value: fact("hiringCompanies"), label: "Hiring companies", color: GREEN },
   { icon: Globe, value: "12+", label: "Industries served", color: AMBER },
   { icon: Smile, value: fact("placementSatisfaction"), label: "Placement satisfaction", color: NAVY },
-];
-
-const usps = [
-  { icon: ShieldCheck, title: "End-to-End HR Partner", desc: "Not just a job board — a complete HR ecosystem from recruitment to retention.", color: NAVY },
-  { icon: RefreshCcw, title: "Replacement Guarantee", desc: "We stand behind every placement with a confident replacement guarantee.", color: GREEN },
-  { icon: Globe, title: "Multi-Sector Expertise", desc: "Deep, specialised knowledge across 12+ industries and growing.", color: AMBER },
-  { icon: UserCog, title: "Dedicated Account Manager", desc: "A single, accountable point of contact for all your hiring needs.", color: NAVY },
-  { icon: Layers, title: "Flexible Staffing Models", desc: "Gig, full-time and contract — talent solutions for every business stage.", color: GREEN },
-  { icon: Heart, title: "People-First Approach", desc: "We care about careers and culture, not just filling seats.", color: AMBER },
 ];
 
 const story = [
@@ -69,7 +57,7 @@ const WhyRecruitkrSection = () => {
           </p>
          <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl text-[#264a7f] animate-fade-up-delay-1">
   Your End-to-End Hiring &amp;{" "}
-            <span className="bg-gradient-to-r from-[#264a7f] via-[#69a44f] to-[#e59f56] bg-clip-text text-transparent">
+            <span className={`${serifAccent.className} text-[1.1em] bg-gradient-to-r from-[#264a7f] via-[#69a44f] to-[#e59f56] bg-clip-text text-transparent`}>
               HR Partner
             </span>
           </h1>
@@ -154,35 +142,41 @@ const WhyRecruitkrSection = () => {
 </h2>
           </div>
 
-          {/* One compact row per point on a phone — icon left, title and a
-              single line of copy right — so the six fit in about a screen
-              rather than six full-height cards. Stacked cards from `sm` up. */}
+          {/* One compact row per point on a phone — icon left, title and
+              copy in the middle, arrow right. Stacked cards from `sm` up. */}
           <div className="grid gap-2 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {usps.map((usp) => (
-              <div
+              <Link
                 key={usp.title}
-                className="group relative flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-card p-2.5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg sm:block sm:rounded-2xl sm:p-6"
+                to={usp.to}
+                prefetch={false}
+                className="group relative flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-card p-3 transition-all duration-300 active:bg-muted [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-1 [@media(hover:hover)_and_(pointer:fine)]:hover:border-primary/40 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-lg sm:block sm:rounded-2xl sm:p-6"
               >
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
+                  className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-x-100"
                   style={{ backgroundColor: usp.color }}
                 />
                 <div
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition-transform duration-300 group-hover:scale-110 sm:mb-4 sm:h-12 sm:w-12 sm:rounded-xl"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110 sm:mb-4 sm:h-12 sm:w-12 sm:rounded-xl"
                   style={{ backgroundColor: usp.color }}
                 >
                   <usp.icon className="h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-[13px] font-bold leading-tight text-foreground sm:mb-1.5 sm:text-lg">
+                  <h3 className="text-sm font-bold leading-tight text-foreground sm:mb-1.5 sm:text-lg">
                     {usp.title}
                   </h3>
-                  <p className="mt-0.5 line-clamp-1 text-xs leading-[1.45] text-muted-foreground sm:mt-0 sm:line-clamp-none sm:text-sm sm:leading-relaxed">
+                  <p className="mt-1 text-[13px] leading-[1.45] text-muted-foreground sm:mt-0 sm:text-sm sm:leading-relaxed">
                     {usp.desc}
                   </p>
                 </div>
-              </div>
+                <ArrowRight
+                  aria-hidden
+                  size={18}
+                  className="shrink-0 text-primary transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1 sm:absolute sm:right-6 sm:top-6"
+                />
+              </Link>
             ))}
           </div>
         </div>
