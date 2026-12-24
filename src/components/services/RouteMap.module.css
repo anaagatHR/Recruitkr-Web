@@ -1,0 +1,225 @@
+/* Track geometry for the services route map. Text and colour tokens stay in Tailwind. */
+
+.map {
+  --find: #264a7f;
+  --find-faint: #264a7f33;
+  --flex: #69a44f;
+  --keep: #e59f56;
+  --seekers: #16305a;
+  --sheet: hsl(var(--background));
+  position: relative;
+  max-width: 40rem;
+}
+:global(.dark) .map {
+  --find: #7da7df;
+  --find-faint: #7da7df33;
+  --seekers: #c3d5ee;
+}
+
+.map [data-line="find"] { --line: var(--find); --on-line: #fff; }
+.map [data-line="flex"] { --line: var(--flex); --on-line: #0f2140; }
+.map [data-line="keep"] { --line: var(--keep); --on-line: #0f2140; }
+.map [data-line="seekers"] { --line: var(--seekers); --on-line: #fff; }
+:global(.dark) .map [data-line] { --on-line: #0f2140; }
+
+.promise { font-size: 1.125rem; line-height: 1.4; margin-bottom: 0.875rem; }
+.tracks { display: none; }
+
+.name {
+  position: relative;
+  background-image: none;
+  letter-spacing: 0;
+}
+.name > span {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--on-line);
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.stop { position: relative; }
+.link {
+  position: relative;
+  display: block;
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.5rem 0.75rem 2.5rem;
+}
+.link:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
+.dot {
+  position: absolute;
+  z-index: 1;
+  top: 1rem;
+  left: 0.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 5px solid var(--line);
+  border-radius: 999px;
+  background: var(--sheet);
+  transition: background-color 150ms ease;
+}
+.arrow {
+  display: inline-block;
+  margin-left: 0.375rem;
+  vertical-align: -0.125rem;
+  color: hsl(var(--primary));
+  transition: transform 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .link:hover .dot { background: var(--line); }
+  .link:hover .arrow { transform: translateX(4px); }
+  .link:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+}
+.link:active .dot { background: var(--line); }
+
+/* ---------- Phones and tablets: one vertical line ---------- */
+@media (max-width: 1023px) {
+  /* Every stretch of track is a faint bar (::before) with the solid one (::after) on top. */
+  .name::before, .name::after,
+  .stop::before, .stop::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0.5rem;
+    width: 0.5rem;
+    background: var(--line);
+    transform-origin: top;
+  }
+  .name::before, .stop::before { opacity: 0.2; }
+  .name::before, .name::after { top: 50%; }
+
+  /* The flexible line leaves the main one, runs beside it, and rejoins it. */
+  .line[data-line="flex"] {
+    position: relative;
+    padding: 1.5rem 0 1.5rem 1.5rem;
+    /* The main line passing by: solid over faint. */
+    background:
+      linear-gradient(var(--find), var(--find)) 0.5rem 0 / 0.5rem 100% no-repeat,
+      linear-gradient(var(--find-faint), var(--find-faint)) 0.5rem 0 / 0.5rem 100% no-repeat;
+  }
+  .line[data-line="flex"]::before, .line[data-line="flex"]::after {
+    content: "";
+    position: absolute;
+    left: 0.5rem;
+    width: 2rem;
+    height: 1.75rem;
+    background: var(--line);
+  }
+  .line[data-line="flex"]::before { top: 0; clip-path: polygon(25% 0, 100% 86%, 100% 100%, 75% 100%, 25% 42.7%); }
+  .line[data-line="flex"]::after { bottom: 0; clip-path: polygon(75% 0, 100% 0, 100% 14%, 25% 100%, 25% 57.3%); }
+
+  /* Ends of the line stop at the last station. */
+  .line[data-line="keep"] .stop:last-child::before, .line[data-line="keep"] .stop:last-child::after,
+  .line[data-line="seekers"] .stop:last-child::before, .line[data-line="seekers"] .stop:last-child::after {
+    bottom: auto;
+    height: 1.5rem;
+  }
+  .line[data-line="seekers"] { margin-top: 1.5rem; }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      /* Each bar fills as its own box passes a point 70% down the screen, so together they read as one line. */
+      .name::after, .stop::after {
+        animation: fill linear both;
+        animation-timeline: view(block 0% 30%);
+        animation-range: entry-crossing 0% entry-crossing 100%;
+      }
+      .line[data-line="flex"], .line[data-line="flex"]::before, .line[data-line="flex"]::after {
+        animation: pass linear both;
+        animation-timeline: view(block 0% 30%);
+        animation-range: entry-crossing 0% entry-crossing 100%;
+      }
+      .line[data-line="flex"]::before, .line[data-line="flex"]::after { animation-name: brighten; }
+    }
+  }
+}
+@keyframes fill { from { transform: scaleY(0); } }
+@keyframes pass { from { background-size: 0.5rem 0, 0.5rem 100%; } }
+@keyframes brighten { from { opacity: 0.2; } }
+
+/* ---------- Desktop: the horizontal map ---------- */
+@media (min-width: 1024px) {
+  .map {
+    display: grid;
+    max-width: none;
+    grid-template-rows: auto auto auto auto;
+  }
+  .map > *, .line > * { grid-column: 1; }
+  .line { display: contents; }
+
+  .tracks { display: block; grid-row: 2; width: 100%; height: auto; overflow: visible; }
+  .tracks path { stroke: var(--line); stroke-width: 10; stroke-linecap: round; }
+  .ghost { opacity: 0.2; }
+  .drawn { stroke-dasharray: 1; }
+  .origin { fill: var(--sheet); stroke: hsl(var(--foreground)); stroke-width: 6; }
+
+  .promise {
+    grid-row: 2;
+    align-self: center;
+    margin: 0 0 0 17%;
+    font-size: clamp(1.75rem, 2.9vw, 2.375rem);
+    line-height: 1.2;
+    max-width: 14em;
+  }
+
+  .name { grid-row: 2; justify-self: start; z-index: 1; }
+  .line[data-line="find"] .name { align-self: start; margin-top: 3.4%; }
+  .line[data-line="flex"] .name { align-self: end; margin-bottom: 3.4%; }
+  .line[data-line="keep"] .name { align-self: center; margin: 0 0 7.5rem 69.67%; }
+
+  .stops { display: grid; }
+  .stop { padding-right: 1.25rem; }
+  .link { padding: 0; }
+
+  .line[data-line="find"] .stops, .line[data-line="flex"] .stops {
+    grid-template-columns: repeat(3, 1fr);
+    margin-left: 11.667%;
+    width: 53.5%;
+  }
+  .line[data-line="find"] .stops { grid-row: 1; align-items: end; }
+  .line[data-line="find"] .link { padding-bottom: 1.75rem; }
+  .line[data-line="find"] .dot { top: auto; bottom: -0.625rem; left: 0; }
+
+  .line[data-line="flex"] .stops { grid-row: 3; }
+  .line[data-line="flex"] .link { padding-top: 1.5rem; }
+  .line[data-line="flex"] .dot { top: -0.625rem; left: 0; }
+
+  /* Hangs from the middle of the map into the empty space under it. */
+  .line[data-line="keep"] .stops {
+    grid-row: 2 / 4;
+    align-self: start;
+    grid-template-columns: repeat(2, 1fr);
+    margin: 9.667% 0 0 69.67%;
+  }
+  .line[data-line="keep"] .link { padding-top: 1.5rem; }
+  .line[data-line="keep"] .dot { top: -0.625rem; left: 0; }
+
+  /* Job seekers have a line of their own. */
+  .line[data-line="seekers"] .name { grid-row: 4; align-self: start; margin-top: 3.5rem; }
+  .line[data-line="seekers"] .stops { grid-row: 4; margin: 3.5rem 0 0 11.667%; position: relative; }
+  .line[data-line="seekers"] .stops::before {
+    content: "";
+    position: absolute;
+    top: 0.6875rem;
+    left: -4rem;
+    width: calc(17.5% + 4rem);
+    height: 0.625rem;
+    background: var(--line);
+  }
+  .line[data-line="seekers"] .stop { margin-left: 17.5%; justify-self: start; }
+  .line[data-line="seekers"] .link { padding: 0.125rem 0 0 2rem; }
+  .line[data-line="seekers"] .dot { top: 0.375rem; left: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .drawn { animation: draw 1.6s cubic-bezier(0.45, 0, 0.3, 1) both; }
+    .drawn[data-line="keep"] { animation-duration: 0.6s; animation-delay: 1.5s; animation-timing-function: ease-out; }
+  }
+}
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

@@ -2,53 +2,41 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import DualCtaSection from "@/components/DualCtaSection";
-import { services } from "@/lib/services";
+import RouteMap from "@/components/services/RouteMap";
 
-const prose = "text-sm leading-relaxed text-muted-foreground md:text-base";
+const prose = "text-base leading-relaxed text-muted-foreground";
+const editorial = "mt-10 grid gap-4 border-t border-border pt-8 lg:mt-16 lg:grid-cols-[1fr_1.6fr] lg:gap-16 lg:pt-12";
 
-/** /services index: every service, linked, with enough context to stand on its own. */
+/** /services index: every service as a stop on one route map, then how we work. */
 export default function Services() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <main id="main" className="pt-24">
-        <section className="border-b border-border bg-muted/20 py-16">
-          <div className="container mx-auto max-w-4xl px-4 text-center">
-            <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-primary">What we do</p>
-            <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">Recruitment and HR Services</h1>
-            <p className="mx-auto mt-4 max-w-3xl text-base text-muted-foreground">
-              RecruitKr is a recruitment and HR services company from Rajasthan, run by Anaagat Humanpower Private
-              Limited. We help startups, small and medium businesses and large employers hire, manage and grow their
-              teams across India, from a single urgent hire to a workforce of hundreds.
-            </p>
+        <section className="border-b border-border pb-12 pt-5 lg:pb-20 lg:pt-14">
+          <div className="container mx-auto max-w-[78rem] px-4 lg:px-8">
+            <div className="mb-4 lg:mb-14 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-16">
+              <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-6xl">
+                Recruitment and HR Services
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground lg:mt-0 lg:text-lg">
+                RecruitKr is a recruitment and HR services company from Rajasthan, run by Anaagat Humanpower Private
+                Limited.
+              </p>
+            </div>
+            <RouteMap />
           </div>
         </section>
 
-        <section className="container mx-auto px-4 py-16">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => {
-              const Icon = service.icon;
-              return (
-                <Link
-                  key={service.id}
-                  href={`/services/${service.id}`}
-                  className="group rounded-xl border border-border bg-card p-8 transition-colors hover:border-primary/40"
-                >
-                  <div className="mb-5 inline-flex rounded-lg bg-primary/10 p-3 text-primary">
-                    <Icon size={28} aria-hidden />
-                  </div>
-                  <h2 className="mb-2 text-xl font-bold text-foreground group-hover:text-primary">{service.cardTitle}</h2>
-                  <p className="text-sm leading-relaxed text-muted-foreground">{service.cardDescription}</p>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+        <div className="container mx-auto max-w-[78rem] px-4 py-14 lg:px-8 lg:py-24">
+          <p className="max-w-4xl font-heading text-xl font-semibold leading-snug text-foreground lg:text-3xl lg:leading-snug">
+            We help startups, small and medium businesses and large employers hire, manage and grow their teams across
+            India, from a single urgent hire to a workforce of hundreds.
+          </p>
 
-        <section className="border-t border-border bg-muted/10">
-          <div className="container mx-auto grid max-w-5xl gap-10 px-4 py-16 md:grid-cols-2">
+          <section className={editorial}>
+            <h2 className="text-2xl font-bold lg:text-3xl">How we work with employers</h2>
             <div className="space-y-4">
-              <h2 className="text-2xl font-bold">How we work with employers</h2>
               <p className={prose}>
                 Every engagement starts with a conversation about the roles you need to fill, the skills and
                 experience that matter, your budget and your timeline. From there we recommend the right model:
@@ -66,8 +54,11 @@ export default function Services() {
                 list rather than a pile of resumes, and we coordinate interviews, offers and joining.
               </p>
             </div>
+          </section>
+
+          <section className={editorial}>
+            <h2 className="text-2xl font-bold lg:text-3xl">Who we work with</h2>
             <div className="space-y-4">
-              <h2 className="text-2xl font-bold">Who we work with</h2>
               <p className={prose}>
                 We support startups building their first teams, growing SMEs that have outgrown informal hiring, and
                 established companies that need volume hiring or HR outsourcing. Our clients hire across IT, BPO,
@@ -78,14 +69,15 @@ export default function Services() {
                 Ajmer and Bhilwara, and we also hire for employers in Delhi NCR, Mumbai, Pune, Bengaluru, Hyderabad and
                 other cities. Candidates never pay a fee to be placed through RecruitKr.
               </p>
-              <p className="text-sm">
-                <Link href="/sectors" className="font-semibold text-primary hover:underline">
-                  See the sectors we serve →
-                </Link>
-              </p>
+              <Link
+                href="/sectors"
+                className="inline-flex min-h-[44px] items-center rounded font-semibold text-primary underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
+              >
+                See the sectors we serve →
+              </Link>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
         <DualCtaSection />
       </main>
