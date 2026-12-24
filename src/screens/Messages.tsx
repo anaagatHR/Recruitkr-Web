@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -193,6 +193,8 @@ type MessagesProps = {
   /** Open chat for this application when switching to the Messages tab. */
   preferApplicationId?: string | null;
   loginRedirect?: string;
+  /** Shown when there are no conversations at all; the default links to the public job board. */
+  emptyState?: ReactNode;
 };
 
 const Messages = ({
@@ -200,6 +202,7 @@ const Messages = ({
   className,
   preferApplicationId = null,
   loginRedirect = "/messages",
+  emptyState,
 }: MessagesProps) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -674,7 +677,8 @@ const Messages = ({
                   value={listSearch}
                   onChange={(e) => setListSearch(e.target.value)}
                   placeholder="Search chats"
-                  className="w-full rounded-xl border border-border bg-background py-2 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
+                  aria-label="Search chats"
+                  className="min-h-11 w-full rounded-xl border border-border bg-background py-2 pl-9 pr-3 text-base sm:text-sm focus:border-primary focus:outline-none"
                 />
               </div>
             </header>
@@ -691,6 +695,10 @@ const Messages = ({
                     </div>
                   ))}
                 </div>
+              ) : filteredConversations.length === 0 && listSearch.trim() ? (
+                <p className="px-4 py-10 text-center text-sm text-muted-foreground">No chats match your search.</p>
+              ) : filteredConversations.length === 0 && emptyState ? (
+                emptyState
               ) : filteredConversations.length === 0 ? (
                 <div className="px-4 py-10 text-center text-sm text-muted-foreground">
                   No conversations yet. Apply to a job and a chat opens automatically.
@@ -728,7 +736,7 @@ const Messages = ({
                           {conv.lastMessage || "Start the conversation"}
                         </span>
                         {conv.unread > 0 && (
-                          <span className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white">
+                          <span className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#264a7f] px-1.5 text-xs font-bold text-white">
                             {conv.unread}
                           </span>
                         )}
@@ -764,7 +772,7 @@ const Messages = ({
                   <header className="flex items-center gap-3 border-b border-border px-4 py-3">
                     <button
                       onClick={() => setActiveId(null)}
-                      className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition hover:bg-muted md:hidden"
+                      className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground transition hover:bg-muted md:hidden"
                       aria-label="Back to conversations"
                     >
                       <ArrowLeft size={20} />
@@ -789,7 +797,7 @@ const Messages = ({
                     </div>
                     <button
                       onClick={() => setShowMsgSearch((v) => !v)}
-                      className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-primary"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-primary"
                       aria-label="Search messages"
                     >
                       <Search size={18} />
@@ -823,7 +831,8 @@ const Messages = ({
                         value={msgSearch}
                         onChange={(e) => setMsgSearch(e.target.value)}
                         placeholder="Search in conversation"
-                        className="w-full rounded-lg border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+                        aria-label="Search in conversation"
+                        className="min-h-11 w-full rounded-lg border border-border bg-background px-3 py-1.5 text-base sm:text-sm focus:border-primary focus:outline-none"
                       />
                     </div>
                   )}
@@ -997,7 +1006,7 @@ const Messages = ({
                             <div className={`flex ${msg.mine ? "justify-end" : "justify-start"}`}>
                               <div
                                 className={`max-w-[78%] rounded-2xl px-3 py-2 text-sm shadow-sm ${msg.mine
-                                  ? "rounded-br-sm bg-primary text-white"
+                                  ? "rounded-br-sm bg-[#264a7f] text-white"
                                   : "rounded-bl-sm border border-border bg-card text-foreground"
                                   }`}
                               >
@@ -1137,7 +1146,7 @@ const Messages = ({
                         <button
                           type="button"
                           onClick={() => setShowEmoji((v) => !v)}
-                          className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-primary sm:p-2.5"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-primary"
                           aria-label="Emoji"
                         >
                           <Smile size={20} />
@@ -1145,7 +1154,7 @@ const Messages = ({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-primary sm:p-2.5"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-primary"
                           aria-label="Attach a file"
                         >
                           <Paperclip size={20} />
@@ -1161,7 +1170,8 @@ const Messages = ({
                           }}
                           rows={1}
                           placeholder="Write a message…"
-                          className="max-h-32 min-h-[2.75rem] min-w-0 flex-1 resize-none rounded-xl border border-border bg-background px-3.5 py-3 text-[15px] focus:border-primary focus:outline-none sm:px-4 sm:py-2.5 sm:text-sm"
+                          aria-label="Write a message"
+                          className="max-h-32 min-h-[2.75rem] min-w-0 flex-1 resize-none rounded-xl border border-border bg-background px-3.5 py-2.5 text-base focus:border-primary focus:outline-none sm:px-4 sm:py-2.5 sm:text-sm"
                         />
                         {draft.trim() || file ? (
                           <button
