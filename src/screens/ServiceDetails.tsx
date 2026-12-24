@@ -41,8 +41,8 @@ export default function ServiceDetails({ service }: { service: Service }) {
               </nav>
 
               <div className="mt-4 flex items-start gap-4">
-                <div className="inline-flex rounded-2xl bg-primary/10 p-3 text-primary">
-                  <Icon size={28} aria-hidden />
+                <div className="inline-flex rounded-2xl bg-primary/10 p-3">
+                  <Icon size={40} />
                 </div>
                 <div className="flex-1">
                   <h1 className="text-3xl font-extrabold tracking-tight md:text-5xl">{service.title}</h1>

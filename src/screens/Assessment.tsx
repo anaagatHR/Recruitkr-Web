@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCheck, Code2, Brain, Gauge, ShieldCheck, FileBarChart } from "lucide-react";
+import { BrainIcon, ChecklistIcon, CodeIcon, ReportIcon, ShieldIcon, SpeedIcon } from "@/components/icons8";
 import MarketingPage from "@/components/MarketingPage";
 
 export default function Assessment() {
@@ -19,12 +19,12 @@ export default function Assessment() {
       ]}
       featuresTitle="Assess what matters"
       features={[
-        { icon: Code2, title: "Coding tests", description: "Real-world programming challenges with automated evaluation across languages." },
-        { icon: Brain, title: "Aptitude & reasoning", description: "Measure logical, numerical and verbal ability with proven question banks." },
-        { icon: ClipboardCheck, title: "Domain assessments", description: "Role-specific tests for sales, HR, finance, engineering and more." },
-        { icon: Gauge, title: "Skill match score", description: "Every candidate gets an objective score so you shortlist faster." },
-        { icon: ShieldCheck, title: "Proctoring", description: "Keep assessments fair with anti-cheat safeguards and integrity checks." },
-        { icon: FileBarChart, title: "Detailed reports", description: "Clear, shareable reports that make hiring decisions easy to defend." },
+        { icon: CodeIcon, title: "Coding tests", description: "Real-world programming challenges with automated evaluation across languages." },
+        { icon: BrainIcon, title: "Aptitude & reasoning", description: "Measure logical, numerical and verbal ability with proven question banks." },
+        { icon: ChecklistIcon, title: "Domain assessments", description: "Role-specific tests for sales, HR, finance, engineering and more." },
+        { icon: SpeedIcon, title: "Skill match score", description: "Every candidate gets an objective score so you shortlist faster." },
+        { icon: ShieldIcon, title: "Proctoring", description: "Keep assessments fair with anti-cheat safeguards and integrity checks." },
+        { icon: ReportIcon, title: "Detailed reports", description: "Clear, shareable reports that make hiring decisions easy to defend." },
       ]}
       steps={[
         { title: "Pick a test", description: "Choose from 200+ ready assessments or request a custom one." },

@@ -1,20 +1,16 @@
 "use client";
 
+import { ArrowRight, CheckCircle2, MapPin, Play, Sparkles, Trophy, Wallet } from "lucide-react";
 import {
-  ArrowRight,
-  CheckCircle2,
-  ClipboardCheck,
-  MapPin,
-  MousePointerClick,
-  Play,
-  Sparkles,
-  Target,
-  Trophy,
-  UserPlus,
-  Video,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+  ChecklistIcon,
+  GoalIcon,
+  PeopleIcon,
+  ResumeIcon,
+  RocketIcon,
+  TrophyIcon,
+  VideoIcon,
+  type IconType,
+} from "@/components/icons8";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 
 const NAVY = "#264a7f";
@@ -157,50 +153,50 @@ const HiredPreview = () => (
   </div>
 );
 
-type Step = { icon: LucideIcon; title: string; description: string; preview: React.ReactNode };
+type Step = { icon: IconType; title: string; description: string; preview: React.ReactNode };
 
 const steps: Step[] = [
   {
-    icon: UserPlus,
+    icon: PeopleIcon,
     title: "Create your professional profile",
     description: "Build a professional profile that highlights your experience, education, skills and career goals.",
     preview: <ProfilePreview />,
   },
   {
-    icon: Video,
+    icon: VideoIcon,
     title: "Upload a video introduction",
     description:
       "Introduce yourself in a short video so employers see your personality, communication and confidence before the interview.",
     preview: <VideoPreview />,
   },
   {
-    icon: Sparkles,
+    icon: ResumeIcon,
     title: "Resume & profile improvement",
     description:
       "We help improve your resume and profile so you stand out to recruiters and get shortlisted more often.",
     preview: <ResumePreview />,
   },
   {
-    icon: Target,
+    icon: GoalIcon,
     title: "Smart job discovery",
     description:
       "Our matching system recommends jobs aligned to your skills, experience, preferred location and salary.",
     preview: <DiscoveryPreview />,
   },
   {
-    icon: MousePointerClick,
+    icon: RocketIcon,
     title: "Apply with one click",
     description: "Apply to multiple relevant jobs quickly and track every application from a single dashboard.",
     preview: <ApplyPreview />,
   },
   {
-    icon: ClipboardCheck,
+    icon: ChecklistIcon,
     title: "Interview preparation",
     description: "Prepare with interview guidance, practical tips and career support before meeting employers.",
     preview: <InterviewPreview />,
   },
   {
-    icon: Trophy,
+    icon: TrophyIcon,
     title: "Get hired",
     description: "Receive offers and start your career with confidence — RecruitKr supports you the whole way.",
     preview: <HiredPreview />,
@@ -240,8 +236,8 @@ export default function CandidateJourneySection() {
                 className="group relative flex flex-col gap-4 rounded-3xl border border-white/70 bg-white/70 p-5 shadow-[0_8px_30px_rgba(16,24,40,0.06)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl sm:p-6 lg:w-[330px] lg:shrink-0 lg:snap-start"
               >
                 <div className="flex items-center gap-3">
-                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-md" style={{ backgroundColor: NAVY }}>
-                    <Icon size={20} />
+                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ backgroundColor: `${NAVY}14` }}>
+                    <Icon size={32} />
                     <span
                       className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold text-white ring-2 ring-white"
                       style={{ backgroundColor: GREEN }}

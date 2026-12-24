@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, MessageSquare, FileText, Bell, ShieldCheck, TrendingUp } from "lucide-react";
+import { BellIcon, BriefcaseIcon, ChatIcon, GrowthIcon, ResumeIcon, ShieldIcon } from "@/components/icons8";
 import MarketingPage from "@/components/MarketingPage";
 import YouTubeShorts from "@/components/YouTubeShorts";
 import CandidateJourneySection from "@/components/CandidateJourneySection";
@@ -38,12 +38,12 @@ export default function ForCandidates() {
       beforeFeatures={<CandidateJourneySection />}
       featuresTitle="Everything you need to land your next role"
       features={[
-        { icon: Briefcase, title: "One-tap apply", description: "Apply to verified jobs instantly — your profile and resume go to the employer automatically." },
-        { icon: MessageSquare, title: "Direct chat", description: "Message recruiters directly, share files, and schedule interviews without leaving the app." },
-        { icon: FileText, title: "Smart resume", description: "Build a clean resume from your profile and download a polished PDF in seconds." },
-        { icon: Bell, title: "Real-time updates", description: "Get notified the moment your status changes — shortlisted, interview, or offer." },
-        { icon: ShieldCheck, title: "Verified companies", description: "Every employer is verified with real ratings, so you apply with confidence." },
-        { icon: TrendingUp, title: "Track progress", description: "See your full application pipeline and recruiter activity at a glance." },
+        { icon: BriefcaseIcon, title: "One-tap apply", description: "Apply to verified jobs instantly — your profile and resume go to the employer automatically." },
+        { icon: ChatIcon, title: "Direct chat", description: "Message recruiters directly, share files, and schedule interviews without leaving the app." },
+        { icon: ResumeIcon, title: "Smart resume", description: "Build a clean resume from your profile and download a polished PDF in seconds." },
+        { icon: BellIcon, title: "Real-time updates", description: "Get notified the moment your status changes — shortlisted, interview, or offer." },
+        { icon: ShieldIcon, title: "Verified companies", description: "Every employer is verified with real ratings, so you apply with confidence." },
+        { icon: GrowthIcon, title: "Track progress", description: "See your full application pipeline and recruiter activity at a glance." },
       ]}
       closingTitle="Ready to build your career?"
       closingSubtitle="Join thousands of candidates finding better opportunities through RecruitKr."

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Users, Building2, GraduationCap, Smile, type LucideIcon } from "lucide-react";
+import { GraduationCapIcon, OfficeIcon, PeopleIcon, ThumbUpIcon, type IconType } from "@/components/icons8";
 import { TRACK_RECORD } from "@/lib/trackRecord";
 
 /**
@@ -11,13 +11,13 @@ import { TRACK_RECORD } from "@/lib/trackRecord";
  * track-record numbers (placements made over time), not the live board
  * count, which lives in the hero and comes from /api/v1/stats.
  */
-type Stat = { value: number; suffix: string; label: string; color: string; icon: LucideIcon };
+type Stat = { value: number; suffix: string; label: string; color: string; icon: IconType };
 
 const stats: Stat[] = [
-  { ...TRACK_RECORD.candidatesPlaced, label: "Candidates Placed", color: "#264a7f", icon: Users },
-  { ...TRACK_RECORD.hiringCompanies, label: "Hiring Companies", color: "#15803d", icon: Building2 },
-  { ...TRACK_RECORD.internsTrained, label: "Interns Trained", color: "#b45309", icon: GraduationCap },
-  { ...TRACK_RECORD.placementSatisfaction, label: "Placement Satisfaction", color: "#264a7f", icon: Smile },
+  { ...TRACK_RECORD.candidatesPlaced, label: "Candidates Placed", color: "#264a7f", icon: PeopleIcon },
+  { ...TRACK_RECORD.hiringCompanies, label: "Hiring Companies", color: "#15803d", icon: OfficeIcon },
+  { ...TRACK_RECORD.internsTrained, label: "Interns Trained", color: "#b45309", icon: GraduationCapIcon },
+  { ...TRACK_RECORD.placementSatisfaction, label: "Placement Satisfaction", color: "#264a7f", icon: ThumbUpIcon },
 ];
 
 /**
@@ -127,7 +127,7 @@ function Placement() {
                   className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 sm:mb-3 sm:h-12 sm:w-12 sm:rounded-xl"
                   style={{ backgroundColor: `${stat.color}1a`, color: stat.color }}
                 >
-                  <Icon className="h-4 w-4 sm:h-6 sm:w-6" strokeWidth={2.2} />
+                  <Icon className="h-6 w-6 sm:h-8 sm:w-8" />
                 </div>
 
                 <div

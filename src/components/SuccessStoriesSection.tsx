@@ -1,5 +1,6 @@
 "use client";
-import { Building2, GraduationCap, Quote, Star, Sparkles, ThumbsUp, UserCheck } from "lucide-react";
+import { Quote, Star, Sparkles } from "lucide-react";
+import { GraduationCapIcon, OfficeIcon, PeopleIcon, ThumbUpIcon } from "@/components/icons8";
 import { fact } from "@/lib/trackRecord";
 import { whatsappLink } from "@/lib/whatsapp";
 
@@ -8,12 +9,12 @@ const NAVY = "#264a7f";
 const GREEN = "#69a44f";
 const AMBER = "#e59f56";
 
-// Icon tiles: four distinct colours, each at least 4.5:1 under white.
+// Icon tiles: a light tint of four distinct colours.
 const stats = [
-  { value: fact("candidatesPlaced"), label: "Candidates Placed", icon: UserCheck, color: NAVY },
-  { value: fact("hiringCompanies"), label: "Hiring Companies", icon: Building2, color: "#15803d" },
-  { value: fact("internsTrained"), label: "Interns Trained", icon: GraduationCap, color: "#c2410c" },
-  { value: fact("placementSatisfaction"), label: "Placement Satisfaction", icon: ThumbsUp, color: "#6d28d9" },
+  { value: fact("candidatesPlaced"), label: "Candidates Placed", icon: PeopleIcon, color: NAVY },
+  { value: fact("hiringCompanies"), label: "Hiring Companies", icon: OfficeIcon, color: "#15803d" },
+  { value: fact("internsTrained"), label: "Interns Trained", icon: GraduationCapIcon, color: "#c2410c" },
+  { value: fact("placementSatisfaction"), label: "Placement Satisfaction", icon: ThumbUpIcon, color: "#6d28d9" },
 ];
 
 const stories = [
@@ -91,10 +92,10 @@ const SuccessStoriesSection = () => {
               className="group rounded-xl bg-white p-3 text-center sm:p-6 shadow-sm ring-1 ring-border transition-all duration-300 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-1 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-lg"
             >
               <div
-                className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-xl text-white sm:mb-3 sm:h-11 sm:w-11"
-                style={{ backgroundColor: stat.color }}
+                className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-xl sm:mb-3 sm:h-11 sm:w-11"
+                style={{ backgroundColor: `${stat.color}1a` }}
               >
-                <stat.icon size={18} />
+                <stat.icon className="h-6 w-6 sm:h-7 sm:w-7" />
               </div>
               <div className="text-2xl font-extrabold tracking-tight text-foreground md:text-3xl">
                 {stat.value}

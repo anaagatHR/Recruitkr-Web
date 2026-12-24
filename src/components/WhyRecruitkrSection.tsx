@@ -1,16 +1,7 @@
 "use client";
 
-import {
-  Globe,
-  Target,
-  Eye,
-  Sparkles,
-  ArrowRight,
-  Briefcase,
-  Building2,
-  Users,
-  Smile,
-} from "lucide-react";
+import { Target, Eye, Sparkles, ArrowRight } from "lucide-react";
+import { BriefcaseIcon, GlobeIcon, OfficeIcon, ThumbUpIcon } from "@/components/icons8";
 import { Link } from "@/compat/router";
 import { serifAccent } from "@/fonts/serifAccent";
 import { fact } from "@/lib/trackRecord";
@@ -22,10 +13,10 @@ const GREEN = "#69a44f";
 const AMBER = "#e59f56";
 
 const stats = [
-  { icon: Briefcase, value: fact("candidatesPlaced"), label: "Candidates placed", color: NAVY },
-  { icon: Building2, value: fact("hiringCompanies"), label: "Hiring companies", color: GREEN },
-  { icon: Globe, value: "12+", label: "Industries served", color: AMBER },
-  { icon: Smile, value: fact("placementSatisfaction"), label: "Placement satisfaction", color: NAVY },
+  { icon: BriefcaseIcon, value: fact("candidatesPlaced"), label: "Candidates placed", color: NAVY },
+  { icon: OfficeIcon, value: fact("hiringCompanies"), label: "Hiring companies", color: GREEN },
+  { icon: GlobeIcon, value: "12+", label: "Industries served", color: AMBER },
+  { icon: ThumbUpIcon, value: fact("placementSatisfaction"), label: "Placement satisfaction", color: NAVY },
 ];
 
 const story = [
@@ -75,10 +66,10 @@ const WhyRecruitkrSection = () => {
               className="group rounded-2xl border border-border bg-card p-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
             >
               <div
-                className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl text-white transition-transform duration-300 group-hover:scale-110"
-                style={{ backgroundColor: stat.color }}
+                className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110"
+                style={{ backgroundColor: `${stat.color}1f` }}
               >
-                <stat.icon size={22} />
+                <stat.icon size={32} />
               </div>
               <p className="text-3xl font-extrabold tracking-tight text-foreground">{stat.value}</p>
               <p className="mt-1 text-sm text-muted-foreground">{stat.label}</p>
@@ -158,10 +149,10 @@ const WhyRecruitkrSection = () => {
                   style={{ backgroundColor: usp.color }}
                 />
                 <div
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110 sm:mb-4 sm:h-12 sm:w-12 sm:rounded-xl"
-                  style={{ backgroundColor: usp.color }}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110 sm:mb-4 sm:h-12 sm:w-12 sm:rounded-xl"
+                  style={{ backgroundColor: `${usp.color}1f` }}
                 >
-                  <usp.icon className="h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" />
+                  <usp.icon className="h-6 w-6 sm:h-8 sm:w-8" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-sm font-bold leading-tight text-foreground sm:mb-1.5 sm:text-lg">

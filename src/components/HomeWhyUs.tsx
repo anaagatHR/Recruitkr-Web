@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
+import {  } from "@/components/icons8";
 import { Link } from "@/compat/router";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 import { serifAccent } from "@/fonts/serifAccent";
@@ -125,7 +126,7 @@ export default function HomeWhyUs() {
                         boxShadow: `inset 0 0 0 1px ${usp.color}29`,
                       }}
                     >
-                      <Icon className="h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" strokeWidth={2.1} />
+                      <Icon className="h-6 w-6 sm:h-8 sm:w-8" />
                     </span>
                     <div className="relative min-w-0 flex-1">
                       <h3 className="font-heading text-sm font-bold leading-tight text-slate-900 sm:text-base">

@@ -1,6 +1,6 @@
 "use client";
 
-import { Handshake, Building2, GraduationCap, Network, Megaphone, Laptop } from "lucide-react";
+import { GraduationCapIcon, HandshakeIcon, LaptopIcon, MegaphoneIcon, OfficeIcon, UniversityIcon } from "@/components/icons8";
 import MarketingPage from "@/components/MarketingPage";
 
 export default function Partners() {
@@ -19,12 +19,12 @@ export default function Partners() {
       ]}
       featuresTitle="Ways to partner with us"
       features={[
-        { icon: Building2, title: "Staffing agencies", description: "Source and place candidates faster with our verified employer network." },
-        { icon: GraduationCap, title: "Training institutes", description: "Connect your trained learners directly to hiring companies." },
-        { icon: Network, title: "Colleges & campuses", description: "Run campus drives and give students access to verified opportunities." },
-        { icon: Megaphone, title: "Channel partners", description: "Refer employers and candidates and earn through our partner program." },
-        { icon: Laptop, title: "Freelancers", description: "Recruit on your own schedule from anywhere: source candidates for our open roles and earn for every successful placement." },
-        { icon: Handshake, title: "Dedicated support", description: "A partner success team and tooling to help you scale." },
+        { icon: OfficeIcon, title: "Staffing agencies", description: "Source and place candidates faster with our verified employer network." },
+        { icon: GraduationCapIcon, title: "Training institutes", description: "Connect your trained learners directly to hiring companies." },
+        { icon: UniversityIcon, title: "Colleges & campuses", description: "Run campus drives and give students access to verified opportunities." },
+        { icon: MegaphoneIcon, title: "Channel partners", description: "Refer employers and candidates and earn through our partner program." },
+        { icon: LaptopIcon, title: "Freelancers", description: "Recruit on your own schedule from anywhere: source candidates for our open roles and earn for every successful placement." },
+        { icon: HandshakeIcon, title: "Dedicated support", description: "A partner success team and tooling to help you scale." },
       ]}
       steps={[
         { title: "Apply", description: "Tell us about your organisation and goals." },

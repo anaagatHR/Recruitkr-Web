@@ -1,5 +1,15 @@
-import type { LucideIcon } from "lucide-react";
-import { Briefcase, Building2, Crown, GraduationCap, ShieldCheck, UserCheck, Users, Wallet } from "lucide-react";
+import {
+  BriefcaseIcon,
+  ChecklistIcon,
+  CrownIcon,
+  GraduationCapIcon,
+  OfficeIcon,
+  PeopleIcon,
+  ShieldIcon,
+  UniversityIcon,
+  WalletIcon,
+  type IconType,
+} from "@/components/icons8";
 
 export type LabeledItem = { label: string; description: string };
 
@@ -11,7 +21,7 @@ export type ServiceBlock =
 
 export type Service = {
   id: string;
-  icon: LucideIcon;
+  icon: IconType;
   cardTitle: string;
   cardDescription: string;
   /** Unique <meta name="description"> for /services/<id>. */
@@ -28,7 +38,7 @@ export type Service = {
 export const services: Service[] = [
   {
     id: "recruitment",
-    icon: Users,
+    icon: PeopleIcon,
     cardTitle: "Recruitment",
     cardDescription: "Tailored hiring for startups, Small Business MSMEs, and corporates across 12+ sectors.",
     metaDescription:
@@ -117,7 +127,7 @@ export const services: Service[] = [
   },
   {
     id: "payroll",
-    icon: Wallet,
+    icon: WalletIcon,
     cardTitle: "Payroll Management",
     cardDescription: "Accurate, compliant payroll processing so you focus on growth.",
     metaDescription:
@@ -197,7 +207,7 @@ export const services: Service[] = [
   },
   {
     id: "staffing",
-    icon: UserCheck,
+    icon: ChecklistIcon,
     cardTitle: "Staffing Solutions",
     cardDescription: "Flexible workforce on demand - scale up or down as needed.",
     metaDescription:
@@ -277,7 +287,7 @@ export const services: Service[] = [
   },
   {
     id: "gig",
-    icon: Briefcase,
+    icon: BriefcaseIcon,
     cardTitle: "Gig Worker Placement",
     cardDescription: "Contract and freelance talent pool for project-based needs.",
     metaDescription:
@@ -365,7 +375,7 @@ export const services: Service[] = [
   },
   {
     id: "hr",
-    icon: ShieldCheck,
+    icon: ShieldIcon,
     cardTitle: "End-to-End HR",
     cardDescription: "From recruitment to retention to replacement - we cover it all.",
     metaDescription:
@@ -446,7 +456,7 @@ export const services: Service[] = [
   },
   {
     id: "career",
-    icon: GraduationCap,
+    icon: UniversityIcon,
     cardTitle: "Career Counselling",
     cardDescription: "Guidance for job seekers, aspirants, and college students.",
     metaDescription:
@@ -524,7 +534,7 @@ export const services: Service[] = [
   },
   {
     id: "executive-search",
-    icon: Crown,
+    icon: CrownIcon,
     cardTitle: "Executive Search",
     cardDescription: "Confidential, research-led hiring for leadership and senior roles.",
     metaDescription:
@@ -600,7 +610,7 @@ export const services: Service[] = [
   },
   {
     id: "campus-recruitment",
-    icon: GraduationCap,
+    icon: GraduationCapIcon,
     cardTitle: "Campus Recruitment",
     cardDescription: "Fresher hiring drives with colleges, from planning to joining.",
     metaDescription:
@@ -683,7 +693,7 @@ export const services: Service[] = [
   },
   {
     id: "workforce-solutions",
-    icon: Building2,
+    icon: OfficeIcon,
     cardTitle: "Workforce Solutions",
     cardDescription: "Managed and outsourced workforce on our payroll, with compliance handled.",
     metaDescription:

@@ -1,27 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Building2, Cctv, Gem, GraduationCap, Hammer, Headset, Shirt } from "lucide-react";
+import { GraduationCapIcon, HeadsetIcon, JewelryIcon, OfficeIcon, SecurityCameraIcon, ShirtIcon, SofaIcon } from "@/components/icons8";
 import { CARD_ACCENTS, industryVisual, jobVisual } from "@/lib/companyVisual";
 
 const job = (company: string, sector: string, title: string) => ({ company, sector, title });
 
 test("visual: the employer's trade beats the role title", () => {
-  assert.equal(jobVisual(job("Luxury Jewellery Brand", "Retail Sales (Jewellery)", "Retail Sales Officer")).icon, Gem);
-  assert.equal(jobVisual(job("Teamlease EDTech", "Sales & Distribution Operations", "S&D Operations Associate")).icon, GraduationCap);
-  assert.equal(jobVisual(job("MISTRI", "Marketing", "Social Media Manager")).icon, Hammer);
-  assert.equal(jobVisual(job("", "Field Service (CCTV)", "CCTV Technician")).icon, Cctv);
+  assert.equal(jobVisual(job("Luxury Jewellery Brand", "Retail Sales (Jewellery)", "Retail Sales Officer")).icon, JewelryIcon);
+  assert.equal(jobVisual(job("Teamlease EDTech", "Sales & Distribution Operations", "S&D Operations Associate")).icon, GraduationCapIcon);
+  assert.equal(jobVisual(job("MISTRI", "Marketing", "Social Media Manager")).icon, SofaIcon);
+  assert.equal(jobVisual(job("", "Field Service (CCTV)", "CCTV Technician")).icon, SecurityCameraIcon);
 });
 
 test("visual: a company's trade does not depend on which of its departments is hiring", () => {
   for (const sector of ["Office Support", "Sales (Shirt Manufacturing)"]) {
-    assert.equal(industryVisual({ company: "About Men", sector })?.icon, Shirt);
+    assert.equal(industryVisual({ company: "About Men", sector })?.icon, ShirtIcon);
   }
 });
 
 test("visual: an unknown trade falls back to the role, without claiming it as the company's", () => {
-  assert.deepEqual(jobVisual(job("Neon", "Telecalling", "Telecaller")), { icon: Headset });
-  assert.deepEqual(jobVisual(job("", "General", "CCTV Technician")), { icon: Cctv });
-  assert.deepEqual(jobVisual(job("White Edicots", "General", "Manager")), { icon: Building2 });
+  assert.deepEqual(jobVisual(job("Neon", "Telecalling", "Telecaller")), { icon: HeadsetIcon });
+  assert.deepEqual(jobVisual(job("", "General", "CCTV Technician")), { icon: SecurityCameraIcon });
+  assert.deepEqual(jobVisual(job("White Edicots", "General", "Manager")), { icon: OfficeIcon });
 });
 
 const luminance = (hex: string) => {
