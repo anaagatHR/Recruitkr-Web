@@ -166,8 +166,7 @@ export default function MarketingPage({
           </Reveal>
 
           {/* On a phone each feature is a single compact row — icon on the left,
-              title and one line of description on the right — so all six fit in
-              roughly one screen instead of scrolling through six tall cards.
+              title and full description on the right — rather than a tall card.
               From `sm` up the same markup becomes the stacked card grid. */}
           <RevealGroup className="mt-6 grid grid-cols-1 gap-2 sm:mt-12 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
             {features.map((f, i) => {
@@ -182,15 +181,15 @@ export default function MarketingPage({
                     }}
                     data-active={centreCard === i}
                     style={{ "--accent": accent } as React.CSSProperties}
-                    className="group relative flex h-full items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 transition-all duration-300 hover:-translate-y-1.5 hover:border-[color:var(--accent)] hover:shadow-[0_22px_45px_-26px_var(--accent)] data-[active=true]:border-[color:var(--accent)] data-[active=true]:shadow-[0_18px_40px_-24px_var(--accent)] motion-reduce:hover:translate-y-0 sm:block sm:rounded-3xl sm:p-5"
+                    className="group relative flex h-full items-start gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 transition-all duration-300 [@media(hover:hover)_and_(pointer:fine)]:motion-safe:hover:-translate-y-1.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[color:var(--accent)] [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[0_22px_45px_-26px_var(--accent)] data-[active=true]:border-[color:var(--accent)] data-[active=true]:shadow-[0_18px_40px_-24px_var(--accent)] sm:block sm:rounded-3xl sm:p-5"
                   >
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-[color:var(--accent)] opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-[0.14] group-data-[active=true]:opacity-[0.14]"
+                      className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-[color:var(--accent)] opacity-0 blur-2xl transition-opacity duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-[0.14] group-data-[active=true]:opacity-[0.14]"
                     />
 
                     <span
-                      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 group-data-[active=true]:scale-110 motion-reduce:!scale-100 sm:mb-3.5 sm:h-12 sm:w-12 sm:rounded-2xl"
+                      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110 group-data-[active=true]:scale-110 motion-reduce:!scale-100 sm:mb-3.5 sm:h-12 sm:w-12 sm:rounded-2xl"
                       style={{
                         backgroundColor: `${accent}14`,
                         color: accent,
@@ -203,8 +202,7 @@ export default function MarketingPage({
                       <h3 className="font-heading text-[13px] font-bold leading-tight text-slate-900 sm:text-base">
                         {f.title}
                       </h3>
-                      {/* One line on a phone, full text from `sm` up. */}
-                      <p className="mt-0.5 line-clamp-1 text-xs leading-[1.45] text-slate-600 sm:mt-1.5 sm:line-clamp-none sm:text-sm sm:leading-6">
+                      <p className="mt-0.5 text-xs leading-[1.45] text-slate-600 sm:mt-1.5 sm:text-sm sm:leading-6">
                         {f.description}
                       </p>
                     </span>
@@ -213,7 +211,7 @@ export default function MarketingPage({
                         card's accent on hover / when centred. */}
                     <span
                       aria-hidden
-                      className="pointer-events-none relative shrink-0 self-center font-heading text-sm font-extrabold tabular-nums text-slate-900/[0.14] transition-colors duration-300 group-hover:text-[color:var(--accent)] group-data-[active=true]:text-[color:var(--accent)] sm:absolute sm:right-4 sm:top-3 sm:text-xl sm:text-slate-900/[0.07]"
+                      className="pointer-events-none relative shrink-0 font-heading text-sm font-extrabold tabular-nums text-slate-900/[0.14] transition-colors duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[color:var(--accent)] group-data-[active=true]:text-[color:var(--accent)] sm:absolute sm:right-4 sm:top-3 sm:text-xl sm:text-slate-900/[0.07]"
                     >
                       {String(i + 1).padStart(2, "0")}
                     </span>
@@ -245,10 +243,10 @@ export default function MarketingPage({
                   <RevealItem key={step.title} className="h-full">
                     <div
                       style={{ "--accent": accent } as React.CSSProperties}
-                      className="group flex h-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5 transition-all duration-300 hover:-translate-y-1 hover:border-[color:var(--accent)] hover:shadow-[0_22px_45px_-26px_var(--accent)] sm:block sm:rounded-3xl sm:p-5"
+                      className="group flex h-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-2.5 transition-all duration-300 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-1 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[color:var(--accent)] [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[0_22px_45px_-26px_var(--accent)] sm:block sm:rounded-3xl sm:p-5"
                     >
                       <span
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white transition-transform duration-300 group-hover:scale-110 sm:h-9 sm:w-9 sm:text-sm"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110 sm:h-9 sm:w-9 sm:text-sm"
                         style={{ backgroundColor: accent }}
                       >
                         {i + 1}
@@ -257,7 +255,7 @@ export default function MarketingPage({
                         <h3 className="font-heading text-[13px] font-bold leading-tight text-slate-900 sm:mt-3.5 sm:text-base">
                           {step.title}
                         </h3>
-                        <p className="mt-0.5 line-clamp-1 text-xs leading-[1.45] text-slate-600 sm:mt-1.5 sm:line-clamp-none sm:text-sm sm:leading-6">
+                        <p className="mt-0.5 text-xs leading-[1.45] text-slate-600 sm:mt-1.5 sm:text-sm sm:leading-6">
                           {step.description}
                         </p>
                       </span>

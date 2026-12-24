@@ -42,7 +42,7 @@ const WhoWeHelpSection = () => {
           {panels.map((panel) => (
             <div
               key={panel.title}
-              className={`card-hover flex items-center gap-3 rounded-xl border-2 ${panel.accent} p-3 text-left md:block md:p-8 md:text-center`}
+              className={`transition-all duration-300 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-2 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[0_20px_40px_-12px_hsl(var(--teal)/0.15)] flex items-start gap-3 rounded-xl border-2 ${panel.accent} p-3 text-left md:block md:p-8 md:text-center`}
             >
               <div className="inline-flex shrink-0 rounded-full md:mx-auto md:mb-5 md:p-4">
                 <panel.icon className="h-7 w-7 md:h-10 md:w-10" />
@@ -51,7 +51,7 @@ const WhoWeHelpSection = () => {
                 <h3 className="text-[15px] font-bold leading-tight text-foreground md:mb-3 md:text-2xl">
                   {panel.title}
                 </h3>
-                <p className="mt-0.5 line-clamp-2 text-xs leading-[1.45] text-muted-foreground md:mt-0 md:line-clamp-none md:text-sm md:leading-relaxed">
+                <p className="mt-0.5 text-xs leading-[1.45] text-muted-foreground md:mt-0 md:text-sm md:leading-relaxed">
                   {panel.description}
                 </p>
               </div>
