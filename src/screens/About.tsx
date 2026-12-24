@@ -2,6 +2,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import DualCtaSection from "@/components/DualCtaSection";
+import { serifAccent } from "@/fonts/serifAccent";
 
 /**
  * /about: who RecruitKr is. It used to render the same WhyUs screen as
@@ -73,8 +74,8 @@ export default function About() {
             <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {LINKS.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="block h-full rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40">
-                    <span className="font-semibold text-primary">{link.label}</span>
+                  <Link href={link.href} className="block h-full rounded-2xl border border-border bg-card p-5 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:border-primary/40">
+                    <span className={`${serifAccent.className} text-xl leading-tight text-primary`}>{link.label}</span>
                     <span className="mt-1 block text-sm text-muted-foreground">{link.text}</span>
                   </Link>
                 </li>
