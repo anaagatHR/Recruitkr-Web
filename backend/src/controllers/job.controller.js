@@ -510,6 +510,17 @@ const pickDescription = (job) =>
       : '',
   );
 
+/**
+ * The OS stores experience_min / experience_max as numbers and saves 0 when the
+ * recruiter left the box empty, so a 0 is never stated as a fact.
+ */
+const experienceFromYears = (min, max) => {
+  const years = (n) => (n === 1 ? 'year' : 'years');
+  if (min > 0 && max > min) return `${min}-${max} years`;
+  if (min > 0) return min === max ? `${min} ${years(min)}` : `${min}+ years`;
+  return max > 0 ? `Up to ${max} ${years(max)}` : '';
+};
+
 const pickExperience = (job) =>
   firstString(
     job.experienceRequired,
@@ -519,7 +530,14 @@ const pickExperience = (job) =>
     job.minExperience !== undefined && job.maxExperience !== undefined
       ? `${job.minExperience}-${job.maxExperience} years`
       : '',
+    experienceFromYears(Number(job.experience_min), Number(job.experience_max)),
   );
+
+/** `skills`, or the OS's `skills_required` when that is missing or empty. */
+const pickSkills = (job) => {
+  const skills = [job.skills, job.skills_required].find((list) => Array.isArray(list) && list.length) || [];
+  return skills.map((skill) => String(skill).trim()).filter(Boolean);
+};
 
 /** Minimum a candidate needs to decide whether to apply. */
 const MIN_COMPLETE_DESCRIPTION = 40;
@@ -572,7 +590,7 @@ export const normalizePublicJob = (job, overrides = {}) => {
     urgencyLevel: job.urgencyLevel || '',
     requirements: Array.isArray(job.requirements) ? job.requirements : [],
     responsibilities: Array.isArray(job.responsibilities) ? job.responsibilities : [],
-    skills: Array.isArray(job.skills) ? job.skills : [],
+    skills: pickSkills(job),
     genderRequirement: job.genderRequirement || job.genderPreference || '',
     salary: job.salary || undefined,
     applicationDeadline,

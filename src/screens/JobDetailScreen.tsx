@@ -19,7 +19,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import JobDescription from "@/components/job/JobDescription";
 import StarRating from "@/components/job/StarRating";
-import { applyToJobRequest, daysUntilDeadline, displayCompany, fetchJob, isExpired, jobFacts, jobIdFromParam, jobPath, pluralize, type Job } from "@/lib/jobs";
+import { applyToJobRequest, daysUntilDeadline, displayCompany, fetchJob, formatExperience, isExpired, jobFacts, jobIdFromParam, jobPath, pluralize, type Job } from "@/lib/jobs";
 import JobCard from "@/components/job/JobCard";
 import { relativeTime, salaryLabel, isFresh } from "@/lib/format";
 import { getSession } from "@/lib/auth";
@@ -213,7 +213,9 @@ export default function JobDetailScreen({ initialJob = null, related = [] }: { i
 
               <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5"><MapPin size={15} /> {job.location}</span>
-                <span className="inline-flex items-center gap-1.5"><Briefcase size={15} /> {job.experience}</span>
+                {formatExperience(job.experience) && (
+                  <span className="inline-flex items-center gap-1.5"><Briefcase size={15} /> {formatExperience(job.experience)}</span>
+                )}
                 <span className="inline-flex items-center gap-1.5"><Users size={15} /> {pluralize(job.openings, "opening")}</span>
                 {closesIn !== undefined && (
                   <span className={`inline-flex items-center gap-1.5 ${expired ? "text-rose-600" : closesIn <= 7 ? "text-rose-600" : ""}`}>

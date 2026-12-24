@@ -126,6 +126,39 @@ describe('normalizePublicJob — normalized OS fields', () => {
   });
 });
 
+describe('normalizePublicJob — OS experience and skills', () => {
+  const os = (doc) => normalizePublicJob({ _id: 'x', title: 'Dev', ...doc }, { sourceCollection: 'jobs' });
+
+  it('turns experience_min / experience_max into a readable string', () => {
+    for (const [min, max, expected] of [
+      [1, 3, '1-3 years'],
+      [2, 0, '2+ years'], // 0 is the OS default for "no maximum given"
+      [2, undefined, '2+ years'],
+      [2, 2, '2 years'],
+      [1, 1, '1 year'],
+      // A 0 minimum is also the default, so only the maximum is stated.
+      [0, 2, 'Up to 2 years'],
+      [undefined, 1, 'Up to 1 year'],
+      [0, 0, ''],
+      [0.0, null, ''],
+      [undefined, undefined, ''],
+    ]) {
+      assert.equal(os({ experience_min: min, experience_max: max }).experienceRequired, expected, `${min}/${max}`);
+    }
+  });
+
+  it('keeps an explicit experience value ahead of the numbers', () => {
+    assert.equal(os({ experience: 'Fresher', experience_min: 1, experience_max: 3 }).experienceRequired, 'Fresher');
+  });
+
+  it('reads skills_required when skills is missing or empty', () => {
+    assert.deepEqual(os({ skills_required: ['Excel', ' CRM ', ''] }).skills, ['Excel', 'CRM']);
+    assert.deepEqual(os({ skills: [], skills_required: ['Excel'] }).skills, ['Excel']);
+    assert.deepEqual(os({ skills: ['Node'], skills_required: ['Excel'] }).skills, ['Node']);
+    assert.deepEqual(os({}).skills, []);
+  });
+});
+
 describe('sanitizeRedirectPath (open-redirect guard)', () => {
   it('accepts same-origin paths', () => {
     assert.equal(sanitizeRedirectPath('/jobs/123?x=1#apply'), '/jobs/123?x=1#apply');

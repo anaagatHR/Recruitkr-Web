@@ -47,10 +47,19 @@ const countForHref = (jobs: Job[], href: string) => {
   return jobs.filter((job) => matchesFilter(job, types, modes)).length;
 };
 
-// Only the three logo colours are used here (navy, green, amber).
+// The three logo colours, plus teal so the four steps below each have their own.
 const NAVY = "#264a7f";
 const GREEN = "#69a44f";
 const AMBER = "#e59f56";
+const TEAL = "#0f766e";
+
+/** A card with its live count; an empty category says so and opens the whole board instead of an empty list. */
+export const withOpenings = (card: RatingCard, jobs: Job[]): RatingCard => {
+  const n = countForHref(jobs, card.href);
+  return n > 0
+    ? { ...card, jobCount: formatJobCount(n) }
+    : { ...card, subtitle: "No openings here right now. See what else is open today.", cta: "See all open jobs", href: "/jobs" };
+};
 
 // Each card lands on the jobs list already filtered for its category — the
 // `type` / `mode` params are read by JobsScreen, same as `search`.
@@ -116,7 +125,7 @@ const solutionCards: {
     short: "Performance insight and planning after the hire.",
     bullets: ["Progress tracking", "Team visibility", "Retention planning"],
     icon: BarChart3,
-    accent: NAVY,
+    accent: TEAL,
   },
 ];
 
@@ -340,14 +349,7 @@ function CategoryRail({ cards }: { cards: RatingCard[] }) {
 export default function JobShowcase() {
   const jobs = useBoard();
   const cards = useMemo<RatingCard[]>(
-    () =>
-      jobProfiles.map((card) => {
-        if (!jobs) return card;
-        const n = countForHref(jobs, card.href);
-        // A category with nothing live shows no badge rather than "No jobs
-        // yet" shouting from the photo corner — the card still links through.
-        return { ...card, jobCount: n > 0 ? formatJobCount(n) : undefined };
-      }),
+    () => (jobs ? jobProfiles.map((card) => withOpenings(card, jobs)) : jobProfiles),
     [jobs],
   );
   return (
@@ -416,7 +418,7 @@ export default function JobShowcase() {
             </p>
           </Reveal>
 
-          <RevealGroup className="relative mt-6 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+          <RevealGroup className="relative mt-6 grid auto-rows-fr grid-cols-2 gap-3 sm:mt-12 sm:gap-5 lg:grid-cols-4 lg:gap-6">
             {/* Desktop connector. It's drawn behind the tiles, which are opaque,
                 so it only shows through the gaps between them — reads as one
                 line threading the four stages rather than a rule across the
@@ -437,7 +439,8 @@ export default function JobShowcase() {
                 <RevealItem key={card.title} className="relative z-10 h-full">
                   <div
                     style={{ "--accent": card.accent } as CSSProperties}
-                    className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white p-3.5 ring-1 ring-slate-200 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-22px_var(--accent)] hover:ring-[color:var(--accent)] sm:rounded-3xl sm:p-5"
+                    // Hover only for a real mouse: on touch it sticks after a tap and leaves one card raised.
+                    className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white p-3.5 ring-1 ring-slate-200 transition-all duration-300 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-1 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[0_18px_40px_-22px_var(--accent)] [@media(hover:hover)_and_(pointer:fine)]:hover:ring-[color:var(--accent)] sm:rounded-3xl sm:p-5"
                   >
                     {/* Accent cap — the one place each stage's colour reads at
                         full strength, so the four are distinguishable at a
@@ -450,13 +453,13 @@ export default function JobShowcase() {
                         spending a row of vertical space on a badge. */}
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute -right-1 top-0 font-heading text-5xl font-extrabold leading-none text-slate-900/[0.045] sm:text-6xl"
+                      className="pointer-events-none absolute right-3.5 top-3.5 font-heading text-4xl font-extrabold leading-none text-slate-300 sm:right-5 sm:top-5 sm:text-5xl"
                     >
                       {index + 1}
                     </span>
 
                     <span
-                      className="mb-2.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 sm:mb-3.5 sm:h-12 sm:w-12 sm:rounded-2xl"
+                      className="mb-2.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110 sm:mb-3.5 sm:h-12 sm:w-12 sm:rounded-2xl"
                       style={{ backgroundColor: `${card.accent}14`, color: card.accent }}
                     >
                       <Icon className="h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" />
@@ -477,7 +480,7 @@ export default function JobShowcase() {
                         a phone, where three chips in a half-width column would
                         wrap to three rows, and chips from `sm` up where they
                         fit. */}
-                    <p className="mt-2 text-xs leading-[1.5] text-slate-400 sm:hidden">
+                    <p className="mt-2 text-xs leading-[1.5] text-slate-500 sm:hidden">
                       {card.bullets.join(" · ")}
                     </p>
                     <ul className="mt-auto hidden flex-wrap gap-1.5 pt-3 sm:flex">
