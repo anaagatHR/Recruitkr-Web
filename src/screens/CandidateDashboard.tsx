@@ -1218,10 +1218,9 @@ const CandidateDashboard = () => {
         payload.resumeUrl = asset.url;
         payload.resumeFileId = asset.fileId;
         payload.resumeFileName = resumeFile.name;
-      } else {
-        // The server builds the generated resume from the saved profile.
-        payload.resumeType = "generated";
       }
+      // No new PDF: send no resume fields at all. resumeType "generated" makes the server
+      // permanently delete the PDF uploaded earlier, and the candidate can no longer apply.
 
       // Full-form save: guard with the revision the form was filled from.
       const res = await patchProfile(payload, formRevisionRef.current);
@@ -1229,29 +1228,21 @@ const CandidateDashboard = () => {
       setProfile(res.data);
       syncResumeFormFromProfile(res.data);
       setProfileConflict(false);
-      setResumeMeta((prev) =>
-        resumeFile
-            ? {
-                resumeType: "uploaded",
-                resumeUrl: payload.resumeUrl as string,
-                resumeFileId: payload.resumeFileId as string,
-                fileName: resumeFile.name,
-                resumeId: prev?.resumeId,
-              }
-            : {
-                resumeType: "generated",
-                resumeId: prev?.resumeId,
-                resumeUrl: "",
-                resumeFileId: "",
-                fileName: "",
-              },
-      );
+      if (resumeFile) {
+        setResumeMeta((prev) => ({
+          resumeType: "uploaded",
+          resumeUrl: payload.resumeUrl as string,
+          resumeFileId: payload.resumeFileId as string,
+          fileName: resumeFile.name,
+          resumeId: prev?.resumeId,
+        }));
+      }
       setResumeFile(null);
       void refreshDashboard().catch(() => {}); // completion score is recomputed server-side on save
       setResumeNotice(
         resumeFile
-          ? "Resume PDF uploaded and saved successfully."
-          : "Resume saved as generated resume successfully.",
+          ? "Profile and resume PDF saved."
+          : "Profile saved.",
       );
       void refreshResumeMeta();
     } catch (err) {
@@ -1278,7 +1269,7 @@ const CandidateDashboard = () => {
       validateUploadFile(file, "resumes");
       setResumeFile(file);
       setResumeNotice(
-        "New resume selected. Click Save to upload it. If you save without a PDF selected, your text edits will be saved as a generated resume.",
+        "New resume selected. Click Save to upload it.",
       );
     } catch (err) {
       setResumeFile(null);
@@ -2849,7 +2840,7 @@ const CandidateDashboard = () => {
                       Upload Resume PDF
                     </label>
                     <p id="cp-resume-file-hint" className="text-xs text-muted-foreground">
-                      PDF only, max {Math.round(uploadRules.resumeMaxBytes / (1024 * 1024))}MB. Save with a selected file to keep this resume as uploaded.
+                      PDF only, max {Math.round(uploadRules.resumeMaxBytes / (1024 * 1024))}MB. Press Save to upload the selected file.
                     </p>
                   </div>
                   <input
@@ -2869,7 +2860,9 @@ const CandidateDashboard = () => {
                   </p>
                 ) : (
                   <p className="mt-3 text-xs text-muted-foreground">
-                    If you save without selecting a PDF, this resume will be saved as generated from the fields below.
+                    {resumeMeta?.resumeType === "uploaded"
+                      ? "Saving without choosing a new PDF keeps the one you uploaded."
+                      : "Upload a PDF to apply for jobs."}
                   </p>
                 )}
               </div>
