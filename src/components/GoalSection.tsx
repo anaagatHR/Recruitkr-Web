@@ -47,20 +47,20 @@ const GoalSection = () => {
             Building The Workforce Of Tomorrow
           </h1>
           <p className="mt-5 text-lg text-muted-foreground">
-            RecruitKR exists to close the gap between talent and opportunity. We
+            RecruitKr exists to close the gap between talent and opportunity. We
             help students and freshers gain real-world experience, connect skilled
             people with companies that need them, and build a future-ready
             workforce through opportunities, skill development, and career growth.
           </p>
         </div>
 
-        {/* Tighter rows on a phone (smaller icon, one line of copy) so the set
-            fits a screen; full padding and full copy from `sm` up. */}
+        {/* Tighter rows on a phone (smaller icon and padding), with the full copy
+            at every size. */}
         <div className="grid gap-2 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {pillars.map((pillar) => (
             <div
               key={pillar.title}
-              className="card-hover flex items-center gap-3 rounded-xl border border-border bg-card p-2.5 sm:items-start sm:gap-4 sm:p-6"
+              className="transition-all duration-300 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-2 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[0_20px_40px_-12px_hsl(var(--teal)/0.15)] flex items-start gap-3 rounded-xl border border-border bg-card p-2.5 sm:gap-4 sm:p-6"
             >
               <div className="shrink-0 rounded-lg bg-primary/10 p-2 text-primary sm:p-3">
                 <pillar.icon className="h-[18px] w-[18px] sm:h-6 sm:w-6" />
@@ -69,7 +69,7 @@ const GoalSection = () => {
                 <h3 className="text-[13px] font-bold leading-tight text-foreground sm:mb-1 sm:text-lg">
                   {pillar.title}
                 </h3>
-                <p className="mt-0.5 line-clamp-1 text-xs leading-[1.45] text-muted-foreground sm:mt-0 sm:line-clamp-none sm:text-sm">
+                <p className="mt-0.5 text-xs leading-[1.45] text-muted-foreground sm:mt-0 sm:text-sm">
                   {pillar.desc}
                 </p>
               </div>
