@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { Link } from "@/compat/router";
-import { Briefcase, CalendarClock, MapPin, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, CalendarClock, MapPin, Users } from "lucide-react";
+import type { IconType } from "@/components/icons8";
 import { CARD_ACCENTS, jobVisual } from "@/lib/companyVisual";
 import { daysUntilDeadline, displayCompany, formatExperience, jobPath, pluralize, type Job } from "@/lib/jobs";
 import { isFresh, relativeTime, salaryLabel } from "@/lib/format";
 import StarRating from "@/components/job/StarRating";
 
 /** The employer's own logo when there is one that loads, else an icon for its trade or the role. */
-function CompanyMark({ logo, icon: Icon }: { logo?: string; icon: LucideIcon }) {
+function CompanyMark({ logo, icon: Icon }: { logo?: string; icon: IconType }) {
   const [failed, setFailed] = useState(false);
   if (logo && !failed) {
     return (
@@ -29,8 +30,8 @@ function CompanyMark({ logo, icon: Icon }: { logo?: string; icon: LucideIcon }) 
     );
   }
   return (
-    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--job-accent)] text-white">
-      <Icon size={22} />
+    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--job-accent)_14%,white)]">
+      <Icon size={32} />
     </span>
   );
 }

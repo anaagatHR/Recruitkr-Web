@@ -1,17 +1,7 @@
 "use client";
 import { useCallback, useRef, useState, type FormEvent } from "react";
-import {
-  BriefcaseBusiness,
-  Building2,
-  CheckCircle2,
-  GraduationCap,
-  Laptop,
-  Mail,
-  Megaphone,
-  MessageCircle,
-  Phone,
-  School,
-} from "lucide-react";
+import { CheckCircle2, Mail, MessageCircle, Phone } from "lucide-react";
+import { BriefcaseIcon, GraduationCapIcon, LaptopIcon, MegaphoneIcon, OfficeIcon, UniversityIcon } from "@/components/icons8";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/TurnstileWidget";
@@ -30,12 +20,12 @@ import { whatsappLink } from "@/lib/whatsapp";
  */
 
 const PARTNER_TYPES = [
-  { id: "company", label: "Company that's hiring", hint: "Hire through our recruitment and staffing services.", icon: Building2, question: "Roles to fill in the next 3 months", example: "e.g. 10 sales executives, 2 accountants" },
-  { id: "agency", label: "Staffing agency", hint: "Place candidates faster with our employer network.", icon: BriefcaseBusiness, question: "Recruiters on your team", example: "e.g. 8" },
-  { id: "institute", label: "Training institute", hint: "Connect trained learners to hiring companies.", icon: GraduationCap, question: "Courses you run", example: "e.g. Tally, digital marketing, full-stack" },
-  { id: "college", label: "College placement cell", hint: "Campus drives and placements for your students.", icon: School, question: "Students graduating per year", example: "e.g. 300 across B.Tech and MBA" },
-  { id: "channel", label: "Channel partner", hint: "Refer employers and candidates, and earn.", icon: Megaphone, question: "Who you work with", example: "e.g. SMEs and manufacturing units in Jaipur" },
-  { id: "freelancer", label: "Freelance recruiter", hint: "Recruit on your own schedule, earn per placement.", icon: Laptop, question: "Your recruiting experience", example: "e.g. 3 years, IT and BPO hiring" },
+  { id: "company", label: "Company that's hiring", hint: "Hire through our recruitment and staffing services.", icon: OfficeIcon, question: "Roles to fill in the next 3 months", example: "e.g. 10 sales executives, 2 accountants" },
+  { id: "agency", label: "Staffing agency", hint: "Place candidates faster with our employer network.", icon: BriefcaseIcon, question: "Recruiters on your team", example: "e.g. 8" },
+  { id: "institute", label: "Training institute", hint: "Connect trained learners to hiring companies.", icon: GraduationCapIcon, question: "Courses you run", example: "e.g. Tally, digital marketing, full-stack" },
+  { id: "college", label: "College placement cell", hint: "Campus drives and placements for your students.", icon: UniversityIcon, question: "Students graduating per year", example: "e.g. 300 across B.Tech and MBA" },
+  { id: "channel", label: "Channel partner", hint: "Refer employers and candidates, and earn.", icon: MegaphoneIcon, question: "Who you work with", example: "e.g. SMEs and manufacturing units in Jaipur" },
+  { id: "freelancer", label: "Freelance recruiter", hint: "Recruit on your own schedule, earn per placement.", icon: LaptopIcon, question: "Your recruiting experience", example: "e.g. 3 years, IT and BPO hiring" },
 ] as const;
 
 type PartnerType = (typeof PARTNER_TYPES)[number]["id"];
@@ -227,8 +217,8 @@ export default function PartnerApply() {
                               className="peer sr-only"
                             />
                             <span className="flex h-full items-start gap-3 rounded-2xl border border-border bg-background p-4 transition-colors hover:border-[#264a7f]/50 peer-checked:border-[#264a7f] peer-checked:bg-[#264a7f]/[0.06] peer-checked:shadow-[inset_0_0_0_1px_#264a7f] peer-focus-visible:ring-2 peer-focus-visible:ring-[#264a7f] peer-focus-visible:ring-offset-2">
-                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#264a7f]/10 text-[#264a7f] dark:text-[#8fb4e8]">
-                                <Icon size={20} aria-hidden />
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#264a7f]/10">
+                                <Icon size={28} />
                               </span>
                               <span>
                                 <span className="block text-sm font-semibold text-foreground">{t.label}</span>

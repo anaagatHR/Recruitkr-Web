@@ -1,36 +1,55 @@
 import {
-  Building2, Calculator, Car, Cctv, ChefHat, Gem, GraduationCap, Hammer, Headset, Leaf, Megaphone, Monitor,
-  Package, Palette, Scale, ShieldCheck, Shirt, Sparkles, Vote, type LucideIcon,
-} from "lucide-react";
+  BallotIcon,
+  BoxIcon,
+  BroomIcon,
+  CalculatorIcon,
+  CarIcon,
+  ChefHatIcon,
+  ComputerIcon,
+  GraduationCapIcon,
+  HeadsetIcon,
+  JewelryIcon,
+  LawIcon,
+  LeafIcon,
+  MegaphoneIcon,
+  OfficeIcon,
+  PaletteIcon,
+  RealEstateIcon,
+  SecurityCameraIcon,
+  ShieldIcon,
+  ShirtIcon,
+  SofaIcon,
+  type IconType,
+} from "@/components/icons8";
 import type { Job } from "@/lib/jobs";
 
-export type CompanyVisual = { icon: LucideIcon; label?: string };
+export type CompanyVisual = { icon: IconType; label?: string };
 
 // First match wins. Some live employers are listed by name because neither their name nor department states the trade.
-const INDUSTRIES: [RegExp, LucideIcon, string][] = [
-  [/jewel|diamond|\bgems?\b/i, Gem, "Jewellery"],
-  [/education|\bed-?tech\b|school|college|academy|coaching|counsell?[eo]r/i, GraduationCap, "Education"],
-  [/apparel|garment|shirt|textile|fashion|clothing|(ethnic|men'?s) wear|about men|pantaloons/i, Shirt, "Fashion & apparel"],
-  [/furniture|carpent|\bwood|interior|\bmistri\b/i, Hammer, "Furniture & interiors"],
-  [/cctv|surveillance|sig senz/i, Cctv, "CCTV & security"],
-  [/real e?state|propert(y|ies)|builders?\b/i, Building2, "Real estate"],
-  [/automobile|automotive|\bcars?\b|spinny/i, Car, "Cars"],
-  [/\blegal|\blaw\b|advocate/i, Scale, "Legal"],
-  [/election/i, Vote, "Elections"],
-  [/organic|agri|\bfarm/i, Leaf, "Organic products"],
-  [/just design|graphic design/i, Palette, "Design"],
+const INDUSTRIES: [RegExp, IconType, string][] = [
+  [/jewel|diamond|\bgems?\b/i, JewelryIcon, "Jewellery"],
+  [/education|\bed-?tech\b|school|college|academy|coaching|counsell?[eo]r/i, GraduationCapIcon, "Education"],
+  [/apparel|garment|shirt|textile|fashion|clothing|(ethnic|men'?s) wear|about men|pantaloons/i, ShirtIcon, "Fashion & apparel"],
+  [/furniture|carpent|\bwood|interior|\bmistri\b/i, SofaIcon, "Furniture & interiors"],
+  [/cctv|surveillance|sig senz/i, SecurityCameraIcon, "CCTV & security"],
+  [/real e?state|propert(y|ies)|builders?\b/i, RealEstateIcon, "Real estate"],
+  [/automobile|automotive|\bcars?\b|spinny/i, CarIcon, "Cars"],
+  [/\blegal|\blaw\b|advocate/i, LawIcon, "Legal"],
+  [/election/i, BallotIcon, "Elections"],
+  [/organic|agri|\bfarm/i, LeafIcon, "Organic products"],
+  [/just design|graphic design/i, PaletteIcon, "Design"],
 ];
 
 // Only for listings whose industry is unknown: these describe the role, so they carry no company label.
-const ROLES: [RegExp, LucideIcon][] = [
-  [/tell?e-? ?(call|sales)/i, Headset],
-  [/account/i, Calculator],
-  [/guard/i, ShieldCheck],
-  [/housekeep|clean/i, Sparkles],
-  [/chef|cook/i, ChefHat],
-  [/computer|data entry/i, Monitor],
-  [/loader|helper|packing|delivery/i, Package],
-  [/sales|marketing/i, Megaphone],
+const ROLES: [RegExp, IconType][] = [
+  [/tell?e-? ?(call|sales)/i, HeadsetIcon],
+  [/account/i, CalculatorIcon],
+  [/guard/i, ShieldIcon],
+  [/housekeep|clean/i, BroomIcon],
+  [/chef|cook/i, ChefHatIcon],
+  [/computer|data entry/i, ComputerIcon],
+  [/loader|helper|packing|delivery/i, BoxIcon],
+  [/sales|marketing/i, MegaphoneIcon],
 ];
 
 type Signals = Pick<Job, "company" | "sector">;
@@ -45,7 +64,7 @@ export const jobVisual = (job: Signals & Pick<Job, "title">): CompanyVisual => {
   const industry = industryVisual(job);
   if (industry) return industry;
   const hit = [...INDUSTRIES, ...ROLES].find(([pattern]) => pattern.test(job.title));
-  return { icon: hit?.[1] ?? Building2 };
+  return { icon: hit?.[1] ?? OfficeIcon };
 };
 
 /**

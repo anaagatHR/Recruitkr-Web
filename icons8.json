@@ -1,0 +1,182 @@
+{
+  "version": 2,
+  "icons": {
+    "pack": "fluent",
+    "sizes": [
+      20,
+      24,
+      28,
+      30,
+      32,
+      40,
+      48
+    ],
+    "items": {
+      "ballot": {
+        "id": "Za5S7LrpmWxn"
+      },
+      "bar-chart": {
+        "id": "439i3V9ejb2W"
+      },
+      "notification": {
+        "id": "z8yqcMdq4T2h"
+      },
+      "book": {
+        "id": "fH22K8x6Yvz6"
+      },
+      "box": {
+        "id": "v6bWcVuiEKvy"
+      },
+      "brain": {
+        "id": "pcD8bVCCf7dC"
+      },
+      "briefcase": {
+        "id": "NTa3xp2XGiRy"
+      },
+      "broom": {
+        "id": "Xnx8cxDef16O"
+      },
+      "calculator": {
+        "id": "RNsqmCP8joVQ"
+      },
+      "calendar": {
+        "id": "WpQIVxfhhzqt"
+      },
+      "car": {
+        "id": "fsoiqMUp0O4v"
+      },
+      "certificate": {
+        "id": "6PEs2EypZuRA"
+      },
+      "chat": {
+        "id": "yRfnu0udBzMp"
+      },
+      "checklist": {
+        "id": "4TXcpUyYayG2"
+      },
+      "chef-hat": {
+        "id": "Jl9qr6ytdnOg"
+      },
+      "clock": {
+        "id": "JrbE13EfhZWo"
+      },
+      "source-code": {
+        "id": "N5H8YRvduAGy"
+      },
+      "workstation": {
+        "id": "Qh2tCGOAtV52"
+      },
+      "crown": {
+        "id": "hcZ65S78dSp6"
+      },
+      "globe-asia": {
+        "id": "qZbwImkYt4RK"
+      },
+      "goal": {
+        "id": "Yt084riMRP1m"
+      },
+      "graduation-cap": {
+        "id": "g34sfj4NMisg"
+      },
+      "positive-dynamic": {
+        "id": "16Ne6ZK7nvPI"
+      },
+      "handshake": {
+        "id": "ZDURYTlMxCmV"
+      },
+      "handshake-heart": {
+        "id": "CAXocM8ezqwZ"
+      },
+      "headset": {
+        "id": "gloudid0iY4W"
+      },
+      "heart": {
+        "id": "DFU1kReSUccu"
+      },
+      "idea": {
+        "id": "ZkNtfkg1ssmW"
+      },
+      "jewelry": {
+        "id": "ulPxtP378hzT"
+      },
+      "laptop": {
+        "id": "dkJjwk0X5JYU"
+      },
+      "scales": {
+        "id": "szZDhO4hzAsa"
+      },
+      "layers": {
+        "id": "wJVDOwCZqokW"
+      },
+      "leaf": {
+        "id": "S6rvNbebKM9i"
+      },
+      "commercial": {
+        "id": "0PTYqcrrBXka"
+      },
+      "organization": {
+        "id": "Lbhe0pJ864SE"
+      },
+      "paint-palette": {
+        "id": "Qw82NJLhJoqc"
+      },
+      "people": {
+        "id": "qDNClnB7Z4Ky"
+      },
+      "real-estate": {
+        "id": "QYmLiiWJGenl"
+      },
+      "replace": {
+        "id": "cM0WKlQcz4g0"
+      },
+      "combo-chart": {
+        "id": "4VdgitiyspJ9"
+      },
+      "resume": {
+        "id": "R9cokz2UAdyo"
+      },
+      "rocket": {
+        "id": "8Cpx9JrEbpOM"
+      },
+      "search": {
+        "id": "KPmthqkeTgDN"
+      },
+      "bullet-camera": {
+        "id": "DFlPW440Y2de"
+      },
+      "security-checked": {
+        "id": "9Kuhqic976qB"
+      },
+      "polo-shirt": {
+        "id": "bpVFwH7iqfvq"
+      },
+      "sofa": {
+        "id": "FCx67t0I3Y8C"
+      },
+      "speed": {
+        "id": "NqHVIKFpZF9c"
+      },
+      "star": {
+        "id": "8ggStxqyboK5"
+      },
+      "to-do": {
+        "id": "L3V7IDcwKTn2"
+      },
+      "thumb-up": {
+        "id": "ZAASfo9L21mn"
+      },
+      "trophy": {
+        "id": "kPENNmiEJv3b"
+      },
+      "university": {
+        "id": "XbkA4ZAheeHU"
+      },
+      "video-call": {
+        "id": "HTI0YncvMQf5"
+      },
+      "wallet": {
+        "id": "FD04bP9ldbFf"
+      }
+    }
+  }
+}

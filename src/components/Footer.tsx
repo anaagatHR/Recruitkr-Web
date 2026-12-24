@@ -444,6 +444,15 @@ const Footer = () => {
                 </Link>
               ),
             )}
+            {/* The free Icons8 licence asks for this link while src/components/icons8.tsx is in use. */}
+            <a
+              href="https://icons8.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex min-h-[44px] items-center text-sm text-slate-300 underline-offset-4 transition-colors hover:text-white hover:underline ${focusRing}`}
+            >
+              Icons by Icons8
+            </a>
             <span className="flex gap-2" {...editable("footer.social")}>
               {social.map(({ network, href }) => {
                 const Icon = SOCIAL_ICON[network as keyof typeof SOCIAL_ICON];

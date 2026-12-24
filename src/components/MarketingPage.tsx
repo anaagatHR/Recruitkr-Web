@@ -2,7 +2,8 @@
 
 import { useRef } from "react";
 import { useCentreItem } from "@/hooks/useCentreItem";
-import { type LucideIcon, ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { type IconType } from "@/components/icons8";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
@@ -11,7 +12,7 @@ import { Link } from "@/compat/router";
 /** Logo navy / green / amber, cycled across the feature and step cards. */
 const ACCENTS = ["#264a7f", "#69a44f", "#e59f56"];
 
-export type MarketingFeature = { icon: LucideIcon; title: string; description: string };
+export type MarketingFeature = { icon: IconType; title: string; description: string };
 export type MarketingStep = { title: string; description: string };
 export type MarketingStat = { value: string; label: string };
 export type MarketingCta = { label: string; to: string };
@@ -196,7 +197,7 @@ export default function MarketingPage({
                         boxShadow: `inset 0 0 0 1px ${accent}29`,
                       }}
                     >
-                      <f.icon className="h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" strokeWidth={2.1} />
+                      <f.icon className="h-6 w-6 sm:h-8 sm:w-8" />
                     </span>
                     <span className="relative min-w-0 flex-1 sm:block">
                       <h3 className="font-heading text-[13px] font-bold leading-tight text-slate-900 sm:text-base">

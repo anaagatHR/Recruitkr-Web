@@ -1,21 +1,21 @@
 ﻿"use client";
-import { Building2, GraduationCap, Heart } from "lucide-react";
+import { GraduationCapIcon, HandshakeHeartIcon, OfficeIcon } from "@/components/icons8";
 
 const panels = [
   {
-    icon: Building2,
+    icon: OfficeIcon,
     title: "Employers",
     description: "Startups, SMBs, and corporates looking for the right talent — fast.",
     accent: "border-primary text-primary bg-primary/10",
   },
   {
-    icon: GraduationCap,
+    icon: GraduationCapIcon,
     title: "Job Seekers & Students",
     description: "Career counselling, placement support, and resume building for aspirants.",
     accent: "border-accent text-accent bg-accent/10",
   },
   {
-    icon: Heart,
+    icon: HandshakeHeartIcon,
     title: "Institutions & NGOs",
     description: "Skill development centers, livelihood NGOs, and placement drives for batches.",
     accent: "border-teal text-teal bg-teal/10",
@@ -45,7 +45,7 @@ const WhoWeHelpSection = () => {
               className={`transition-all duration-300 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-2 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[0_20px_40px_-12px_hsl(var(--teal)/0.15)] flex items-start gap-3 rounded-xl border-2 ${panel.accent} p-3 text-left md:block md:p-8 md:text-center`}
             >
               <div className="inline-flex shrink-0 rounded-full md:mx-auto md:mb-5 md:p-4">
-                <panel.icon className="h-7 w-7 md:h-10 md:w-10" />
+                <panel.icon className="h-8 w-8 md:h-12 md:w-12" />
               </div>
               <div className="min-w-0 flex-1">
                 <h3 className="text-[15px] font-bold leading-tight text-foreground md:mb-3 md:text-2xl">

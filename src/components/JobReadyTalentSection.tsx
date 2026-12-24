@@ -1,73 +1,72 @@
 "use client";
 
+import { Users, ArrowRight } from "lucide-react";
 import {
-  type LucideIcon,
-  UserPlus,
-  FileCheck2,
-  Award,
-  GraduationCap,
-  Target,
-  Briefcase,
-  CalendarCheck,
-  CheckCircle2,
-  Users,
-  ShieldCheck,
-  Clock,
-  Sparkles,
-  ThumbsUp,
-  ArrowRight,
-} from "lucide-react";
+  BriefcaseIcon,
+  CalendarIcon,
+  CertificateIcon,
+  ClockIcon,
+  GoalIcon,
+  GraduationCapIcon,
+  HandshakeIcon,
+  ResumeIcon,
+  ShieldIcon,
+  StarIcon,
+  ThumbUpIcon,
+  TrophyIcon,
+  type IconType,
+} from "@/components/icons8";
 import { Link } from "@/compat/router";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 
-type Step = { icon: LucideIcon; title: string; description: string };
-type Stat = { icon: LucideIcon; value: string; label: string };
+type Step = { icon: IconType; title: string; description: string };
+type Stat = { icon: IconType; value: string; label: string };
 
 const STEPS: Step[] = [
   {
-    icon: UserPlus,
+    icon: HandshakeIcon,
     title: "Candidate Joins RecruitKr",
     description:
       "Candidates create a professional profile, upload their resume, and share their skills, education, and career goals.",
   },
   {
-    icon: FileCheck2,
+    icon: ResumeIcon,
     title: "Profile Optimization",
     description:
       "Our team reviews each profile, improves resume quality, and fills the gaps so employers receive a complete, professional profile.",
   },
   {
-    icon: Award,
+    icon: CertificateIcon,
     title: "Skill Verification",
     description:
       "We evaluate technical skills, experience, certifications, and practical abilities to understand each candidate's real strengths.",
   },
   {
-    icon: GraduationCap,
+    icon: GraduationCapIcon,
     title: "Training & Career Support",
     description:
       "Candidates receive interview preparation, resume coaching, and career guidance to maximise their chances of success.",
   },
   {
-    icon: Target,
+    icon: GoalIcon,
     title: "Smart Job Matching",
     description:
       "Our matching engine surfaces the best-fit roles based on skills, experience, salary expectations, and location.",
   },
   {
-    icon: Briefcase,
+    icon: BriefcaseIcon,
     title: "Recommended to Employers",
     description:
       "Only suitable, job-ready candidates are recommended to you — cutting hiring time and lifting match quality.",
   },
   {
-    icon: CalendarCheck,
+    icon: CalendarIcon,
     title: "Interview Coordination",
     description:
       "We schedule interviews, support candidates throughout, and keep communication flowing smoothly between both sides.",
   },
   {
-    icon: CheckCircle2,
+    icon: TrophyIcon,
     title: "Successful Placement",
     description:
       "Our support continues until the candidate joins your company — a smooth hiring experience for everyone involved.",
@@ -75,10 +74,10 @@ const STEPS: Step[] = [
 ];
 
 const STATS: Stat[] = [
-  { icon: ShieldCheck, value: "100%", label: "Verified candidates" },
-  { icon: Clock, value: "70%", label: "Faster hiring process" },
-  { icon: Sparkles, value: "3×", label: "Better candidate quality" },
-  { icon: ThumbsUp, value: "98%", label: "Employer satisfaction" },
+  { icon: ShieldIcon, value: "100%", label: "Verified candidates" },
+  { icon: ClockIcon, value: "70%", label: "Faster hiring process" },
+  { icon: StarIcon, value: "3×", label: "Better candidate quality" },
+  { icon: ThumbUpIcon, value: "98%", label: "Employer satisfaction" },
 ];
 
 /**
@@ -124,8 +123,8 @@ export default function JobReadyTalentSection() {
               </span>
 
               {/* Icon */}
-              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#264a7f] to-[#69a44f] text-white shadow-sm transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110 sm:h-12 sm:w-12 sm:rounded-xl">
-                <step.icon className="h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" />
+              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#264a7f]/10 transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110 sm:h-12 sm:w-12 sm:rounded-xl">
+                <step.icon className="h-6 w-6 sm:h-8 sm:w-8" />
               </span>
 
               <span className="min-w-0 flex-1 sm:contents">
@@ -157,8 +156,8 @@ export default function JobReadyTalentSection() {
         >
           {STATS.map((s) => (
             <RevealItem key={s.label} className="flex flex-col items-center text-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#69a44f]/10 text-[#69a44f]">
-                <s.icon size={20} />
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#69a44f]/10">
+                <s.icon size={28} />
               </span>
               <span className="mt-3 font-heading text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                 {s.value}

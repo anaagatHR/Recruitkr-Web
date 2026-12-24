@@ -1,21 +1,19 @@
 "use client";
 
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  ArrowRight,
-  BarChart3,
-  BookOpen,
-  BriefcaseBusiness,
-  Building2,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  GraduationCap,
-  Laptop,
-  Rocket,
-  ShieldCheck,
-  Sparkles,
-  type LucideIcon,
-} from "lucide-react";
+  BarChartIcon,
+  BookIcon,
+  BriefcaseIcon,
+  ClockIcon,
+  GraduationCapIcon,
+  LaptopIcon,
+  OfficeIcon,
+  RocketIcon,
+  SearchIcon,
+  ShieldIcon,
+  type IconType,
+} from "@/components/icons8";
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
@@ -31,7 +29,7 @@ type RatingCard = {
   subtitle: string;
   /** Live count label ("12 jobs"); undefined while stats are loading. */
   jobCount?: string;
-  icon: LucideIcon;
+  icon: IconType;
   accent: string;
   href: string;
   image: string;
@@ -69,12 +67,12 @@ export const withOpenings = (card: RatingCard, jobs: Job[]): RatingCard => {
 // badge and the page it opened was the single most trust-damaging thing in the
 // site audit. The badge is simply omitted until the number is known.
 const jobProfiles: RatingCard[] = [
-  { title: "Office jobs", subtitle: "A steady role, a good team and a clear path ahead.", cta: "Find my office job", icon: Building2, accent: NAVY, href: "/jobs?type=Full-time", image: "/images/jobs/office.webp" },
-  { title: "Work from home", subtitle: "Do good work without leaving your family or your city.", cta: "Find work from home", icon: Laptop, accent: GREEN, href: "/jobs?mode=Remote", image: "/images/jobs/home.webp" },
-  { title: "Freelance and contract", subtitle: "Your skill, your projects, your terms.", cta: "Find my next project", icon: Rocket, accent: AMBER, href: "/jobs?type=Contract", image: "/images/jobs/freelance.webp" },
-  { title: "Internships", subtitle: "Your first step, with someone to guide you.", cta: "Start my career", icon: GraduationCap, accent: NAVY, href: "/jobs?type=Internship", image: "/images/jobs/internship.webp" },
-  { title: "Part-time work", subtitle: "Earn around your studies, home or main job.", cta: "Find part-time work", icon: Clock, accent: GREEN, href: "/jobs?type=Part-time", image: "/images/hero/recruitkr-candidate-placement-handshake.webp" },
-  { title: "Not sure yet?", subtitle: "See every open job and find what suits you.", cta: "Show me everything", icon: Sparkles, accent: AMBER, href: "/jobs", image: "/images/hero/recruitkr-team-recruiters-jaipur.webp" },
+  { title: "Office jobs", subtitle: "A steady role, a good team and a clear path ahead.", cta: "Find my office job", icon: OfficeIcon, accent: NAVY, href: "/jobs?type=Full-time", image: "/images/jobs/office.webp" },
+  { title: "Work from home", subtitle: "Do good work without leaving your family or your city.", cta: "Find work from home", icon: LaptopIcon, accent: GREEN, href: "/jobs?mode=Remote", image: "/images/jobs/home.webp" },
+  { title: "Freelance and contract", subtitle: "Your skill, your projects, your terms.", cta: "Find my next project", icon: RocketIcon, accent: AMBER, href: "/jobs?type=Contract", image: "/images/jobs/freelance.webp" },
+  { title: "Internships", subtitle: "Your first step, with someone to guide you.", cta: "Start my career", icon: GraduationCapIcon, accent: NAVY, href: "/jobs?type=Internship", image: "/images/jobs/internship.webp" },
+  { title: "Part-time work", subtitle: "Earn around your studies, home or main job.", cta: "Find part-time work", icon: ClockIcon, accent: GREEN, href: "/jobs?type=Part-time", image: "/images/hero/recruitkr-candidate-placement-handshake.webp" },
+  { title: "Not sure yet?", subtitle: "See every open job and find what suits you.", cta: "Show me everything", icon: SearchIcon, accent: AMBER, href: "/jobs", image: "/images/hero/recruitkr-team-recruiters-jaipur.webp" },
 ];
 
 const TEAM_FACES = [
@@ -92,7 +90,7 @@ const solutionCards: {
   description: string;
   short: string;
   bullets: string[];
-  icon: LucideIcon;
+  icon: IconType;
   accent: string;
 }[] = [
   {
@@ -100,7 +98,7 @@ const solutionCards: {
     description: "Open doors to curated opportunities with instant visibility across hiring channels.",
     short: "Curated openings, visible across every hiring channel.",
     bullets: ["Talent discovery", "Fast onboarding", "Smart matching"],
-    icon: ShieldCheck,
+    icon: ShieldIcon,
     accent: NAVY,
   },
   {
@@ -108,7 +106,7 @@ const solutionCards: {
     description: "Build workforce confidence with guided learning, skill development and readiness support.",
     short: "Guided learning that gets people job-ready.",
     bullets: ["Skill roadmaps", "Career coaching", "Interview prep"],
-    icon: BookOpen,
+    icon: BookIcon,
     accent: GREEN,
   },
   {
@@ -116,7 +114,7 @@ const solutionCards: {
     description: "Hire faster with structured pipelines, quality screening and recruiter-first workflows.",
     short: "Structured pipelines and screening that hire faster.",
     bullets: ["Shortlisting", "Candidate tracking", "Seamless outreach"],
-    icon: BriefcaseBusiness,
+    icon: BriefcaseIcon,
     accent: AMBER,
   },
   {
@@ -124,7 +122,7 @@ const solutionCards: {
     description: "Stay in control with performance insights, team coordination and growth planning.",
     short: "Performance insight and planning after the hire.",
     bullets: ["Progress tracking", "Team visibility", "Retention planning"],
-    icon: BarChart3,
+    icon: BarChartIcon,
     accent: TEAL,
   },
 ];
@@ -179,7 +177,7 @@ function CategoryCard({ card }: { card: RatingCard }) {
           className="absolute -top-6 left-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-100 shadow-md transition-transform duration-300 group-hover/card:scale-110 sm:h-12 sm:w-12 sm:rounded-2xl"
           style={{ backgroundColor: "#fff", color: card.accent }}
         >
-          <Icon size={22} />
+          <Icon size={30} />
         </span>
         <h3 className="font-bold text-slate-900 transition-colors duration-200 group-hover/card:text-[color:var(--accent)] text-base sm:text-lg">
           {card.title}
@@ -462,7 +460,7 @@ export default function JobShowcase() {
                       className="mb-2.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110 sm:mb-3.5 sm:h-12 sm:w-12 sm:rounded-2xl"
                       style={{ backgroundColor: `${card.accent}14`, color: card.accent }}
                     >
-                      <Icon className="h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" />
+                      <Icon className="h-6 w-6 sm:h-8 sm:w-8" />
                     </span>
 
                     <h4 className="font-heading text-[15px] font-bold text-slate-900 sm:text-lg">

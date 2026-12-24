@@ -1,6 +1,7 @@
 "use client";
 
-import { Users, Search, MessagesSquare, CalendarCheck, Kanban, BarChart3, Star, Quote } from "lucide-react";
+import { Search, Star, Quote } from "lucide-react";
+import { BarChartIcon, CalendarIcon, ChatIcon, ResumeIcon, SearchIcon, TaskListIcon } from "@/components/icons8";
 import MarketingPage from "@/components/MarketingPage";
 import YouTubeShorts from "@/components/YouTubeShorts";
 import FeaturedJobsSection from "@/components/FeaturedJobsSection";
@@ -64,12 +65,12 @@ export default function ForEmployers() {
       }
       featuresTitle="A complete recruitment toolkit"
       features={[
-        { icon: Search, title: "Candidate search", description: "Find talent by skill, experience and location with instant, typo-tolerant search." },
-        { icon: MessagesSquare, title: "Instant chat", description: "Message any candidate directly — share notes, files and interview details in real time." },
-        { icon: Kanban, title: "Applicant pipeline", description: "Track every applicant from applied to hired with status, timeline and notes." },
-        { icon: CalendarCheck, title: "Interview scheduling", description: "Schedule interviews inside the chat with meeting links the candidate sees instantly." },
-        { icon: Users, title: "Rich profiles", description: "See each candidate's full profile, resume and intro videos at apply time." },
-        { icon: BarChart3, title: "Hiring insights", description: "Understand your funnel, time-to-hire and conversion at a glance." },
+        { icon: SearchIcon, title: "Candidate search", description: "Find talent by skill, experience and location with instant, typo-tolerant search." },
+        { icon: ChatIcon, title: "Instant chat", description: "Message any candidate directly — share notes, files and interview details in real time." },
+        { icon: TaskListIcon, title: "Applicant pipeline", description: "Track every applicant from applied to hired with status, timeline and notes." },
+        { icon: CalendarIcon, title: "Interview scheduling", description: "Schedule interviews inside the chat with meeting links the candidate sees instantly." },
+        { icon: ResumeIcon, title: "Rich profiles", description: "See each candidate's full profile, resume and intro videos at apply time." },
+        { icon: BarChartIcon, title: "Hiring insights", description: "Understand your funnel, time-to-hire and conversion at a glance." },
       ]}
       steps={[
         { title: "Post a role", description: "Create a requirement in minutes and go live." },

@@ -222,8 +222,8 @@ const CandidateJobsTab = ({
                 >
                   <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[var(--job-accent)]" />
                   <div className="flex items-start gap-3">
-                    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--job-accent)] text-white">
-                      <Icon size={22} />
+                    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--job-accent)_14%,white)]">
+                      <Icon size={32} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <h3 id={`job-${job._id}-title`} className="line-clamp-2 break-words text-base font-bold leading-snug text-foreground">
