@@ -11,8 +11,9 @@ export type IconType = ComponentType<{ size?: number | string; className?: strin
 const icon = (file: string): IconType =>
   function Icons8Icon({ size = 24, className }) {
     // About 4 KB each and shown near full size, so next/image would only add a resize request.
+    // ?v=1: /assets is cached for a year, 404s included. Change it when a picture changes.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={`/assets/icons8/${file}.png`} alt="" width={size} height={size} loading="lazy" decoding="async" className={className} />;
+    return <img src={`/assets/icons8/${file}.png?v=1`} alt="" width={size} height={size} loading="lazy" decoding="async" className={className} />;
   };
 
 export const BallotIcon = icon("ballot");
