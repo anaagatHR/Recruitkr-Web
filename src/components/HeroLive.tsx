@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CONFIDENTIAL_EMPLOYER, displayCompany, fetchJobs, type Job } from "@/lib/jobs";
+import { Building2 } from "lucide-react";
+import { CARD_ACCENTS, industryVisual } from "@/lib/companyVisual";
+import { fetchJobs, isOpen, type Job } from "@/lib/jobs";
 
 /**
  * The hero's live numbers, read in the browser from the same board read the
@@ -36,16 +38,20 @@ export function liveLabel(jobs: Job[]): string | null {
   return jobs.length ? `${jobs.length} open ${jobs.length === 1 ? "role" : "roles"}` : null;
 }
 
+const LiveDot = () => (
+  <span aria-hidden className="relative flex h-2.5 w-2.5">
+    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rk-accent-bright opacity-75 motion-reduce:animate-none" />
+    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rk-accent-bright" />
+  </span>
+);
+
 export function HeroLiveBadge({ className }: { className: string }) {
   const jobs = useBoard();
   const live = jobs && liveLabel(jobs);
   if (!live) return null;
   return (
     <Link href="/jobs" className={className}>
-      <span aria-hidden className="relative flex h-2.5 w-2.5">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rk-accent-bright opacity-75 motion-reduce:animate-none" />
-        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rk-accent-bright" />
-      </span>
+      <LiveDot />
       <span>
         Live <span aria-hidden>—</span> {live}
       </span>
@@ -53,21 +59,41 @@ export function HeroLiveBadge({ className }: { className: string }) {
   );
 }
 
-/** Hiring companies: names from live listings. Hidden below two, which reads as thin rather than proof. */
+/** Hiring companies: names and openings from live listings. Hidden below two, which reads as thin rather than proof. */
 export function HiringNow() {
   const jobs = useBoard();
-  const companies = Array.from(new Set((jobs ?? []).map(displayCompany))).filter((c) => c !== CONFIDENTIAL_EMPLOYER);
-  if (companies.length < 2) return null;
+  const companies = new Map<string, Job[]>();
+  for (const job of (jobs ?? []).filter(isOpen)) {
+    const name = job.company.trim();
+    if (name) companies.set(name, [...(companies.get(name) ?? []), job]);
+  }
+  if (companies.size < 2) return null;
   return (
     <div className="border-t border-rk-brand-tint bg-rk-surface">
       <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 lg:px-8">
-        <h2 className="shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-rk-muted">Hiring now</h2>
-        <ul className="flex flex-wrap gap-2">
-          {companies.slice(0, 10).map((name) => (
-            <li key={name} className="rounded-full bg-rk-brand-tint px-3.5 py-1.5 text-sm font-semibold text-rk-brand">
-              {name}
-            </li>
-          ))}
+        <h2 className="flex shrink-0 items-center gap-2 text-sm font-bold uppercase tracking-[0.16em] text-rk-accent">
+          <LiveDot />
+          Hiring now
+        </h2>
+        <ul className="flex min-w-0 flex-wrap gap-1.5 sm:gap-2">
+          {Array.from(companies).slice(0, 10).map(([name, roles]) => {
+            const Icon = industryVisual(roles[0])?.icon ?? Building2;
+            return (
+              <li key={name} className={`max-w-full ${CARD_ACCENTS.join(" ")}`}>
+                <Link
+                  href={`/jobs?search=${encodeURIComponent(name)}`}
+                  prefetch={false}
+                  className="flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--job-accent)] pl-2.5 pr-1.5 text-[13px] font-semibold text-white shadow-md outline-none transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-rk-accent focus-visible:ring-offset-2 sm:gap-2 sm:pl-3.5 sm:pr-2 sm:text-sm motion-reduce:transition-none"
+                >
+                  <Icon aria-hidden size={16} className="shrink-0" />
+                  <span className="truncate">{name}</span>
+                  <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-rk-ink">
+                    {roles.reduce((sum, job) => sum + job.openings, 0)} open
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>

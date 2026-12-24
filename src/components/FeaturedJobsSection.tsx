@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "@/compat/router";
 import JobCard from "@/components/job/JobCard";
+import { serifAccent } from "@/fonts/serifAccent";
 import { fetchJobs, homepageEligible, type Job } from "@/lib/jobs";
 
 /**
@@ -57,7 +58,7 @@ const COPY: Record<
     eyebrow: "Fresh on the board",
     heading: (
       <>
-        Roles, <span className="text-[#264a7f]">just posted</span>
+        Roles, <span className={`${serifAccent.className} text-[1.1em] text-[#264a7f]`}>just posted</span>
       </>
     ),
     blurb: "The most recently added openings — no login needed until you apply.",
