@@ -1,37 +1,39 @@
 "use client";
 
+import { useState } from "react";
 import { Link } from "@/compat/router";
-import { Briefcase, CalendarClock, MapPin, Users } from "lucide-react";
-import { daysUntilDeadline, displayCompany, jobPath, pluralize, type Job } from "@/lib/jobs";
+import { Briefcase, CalendarClock, MapPin, Users, type LucideIcon } from "lucide-react";
+import { CARD_ACCENTS, jobVisual } from "@/lib/companyVisual";
+import { daysUntilDeadline, displayCompany, formatExperience, jobPath, pluralize, type Job } from "@/lib/jobs";
 import { isFresh, relativeTime, salaryLabel } from "@/lib/format";
 import StarRating from "@/components/job/StarRating";
 
-const displayInitial = (value?: string) => (value?.trim().charAt(0) || "?").toUpperCase();
-
-// Brand palette (navy / green / amber) — pick deterministically per job so the
-// three colors are spread across an inline row of cards.
-const BRAND_COLORS = ["#264a7f", "#69a44f", "#e59f56"];
-const hashKey = (key: string) => {
-  let sum = 0;
-  for (let i = 0; i < key.length; i++) sum += key.charCodeAt(i) * (i + 1);
-  return sum;
-};
-const brandColor = (key: string) => BRAND_COLORS[hashKey(key) % BRAND_COLORS.length];
-
-/**
- * The same three hues, darkened until white text on them clears WCAG AA (4.5:1).
- *
- * The bright originals stay on the decorative top bar, which carries no text.
- * But the avatar chip and the Apply button both set white 12px bold on the
- * accent, and at that size WCAG counts it as normal text, not large — the green
- * measured 2.99:1 and the amber 2.23:1, so both failed. Navy already passes at
- * 8.87:1 and is unchanged.
- */
-const ON_ACCENT_SAFE: Record<string, string> = {
-  "#264a7f": "#264a7f", // 8.87:1
-  "#69a44f": "#53823f", // 2.99 -> 4.53:1
-  "#e59f56": "#9c6c3a", // 2.23 -> 4.55:1
-};
+/** The employer's own logo when there is one that loads, else an icon for its trade or the role. */
+function CompanyMark({ logo, icon: Icon }: { logo?: string; icon: LucideIcon }) {
+  const [failed, setFailed] = useState(false);
+  if (logo && !failed) {
+    return (
+      // Employer logos are arbitrary remote URLs outside the next/image allow-list.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        // A server-rendered logo can fail before hydration, when onError is not attached yet.
+        ref={(img) => {
+          if (img?.complete && !img.naturalWidth) setFailed(true);
+        }}
+        src={logo}
+        alt=""
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="h-11 w-11 shrink-0 rounded-xl border border-border bg-white object-contain p-1"
+      />
+    );
+  }
+  return (
+    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--job-accent)] text-white">
+      <Icon size={22} />
+    </span>
+  );
+}
 
 export default function JobCard({
   job,
@@ -54,9 +56,7 @@ export default function JobCard({
   const closesIn = daysUntilDeadline(job);
   // "Closes in 3 days" is only worth a badge when it's actually soon.
   const closingSoon = closesIn !== undefined && closesIn >= 0 && closesIn <= 7;
-  const key = String(job.id ?? job.title ?? "");
-  const accent = brandColor(key);
-  const accentOnWhiteText = ON_ACCENT_SAFE[accent] ?? accent;
+  const visual = jobVisual(job);
 
   // One ribbon only, strongest signal first: real demand beats an editorial
   // "featured" flag, which in turn beats "posted recently".
@@ -80,25 +80,19 @@ export default function JobCard({
   return (
     <Link
       to={jobPath(job)}
-      className="group relative flex flex-col gap-2 overflow-hidden rounded-xl border border-border bg-card p-3 pt-3.5 transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_18px_40px_-18px_hsl(var(--primary)/0.35)] sm:rounded-2xl"
+      className={`${CARD_ACCENTS.join(" ")} group relative flex flex-col gap-2 overflow-hidden rounded-xl border border-border bg-card p-3 pt-3.5 transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_18px_40px_-18px_hsl(var(--primary)/0.35)] sm:rounded-2xl`}
     >
       {/* Top brand accent bar */}
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-1"
-        style={{ backgroundColor: accent }}
+        className="absolute inset-x-0 top-0 h-1 bg-[var(--job-accent)]"
       />
 
       {/* Header. The status ribbon sits beside the logo instead of on its own
           row above it — one badge is all the card ever needs to carry, and the
           old dedicated row cost ~28px of height for it. */}
       <div className="flex items-start gap-2.5">
-        <div
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
-          style={{ backgroundColor: accentOnWhiteText }}
-        >
-          {hasCompany ? displayInitial(job.company) : "?"}
-        </div>
+        <CompanyMark logo={job.companyLogo} icon={visual.icon} />
         <div className="min-w-0 flex-1">
           <Heading className="truncate text-sm font-bold leading-tight text-foreground group-hover:text-primary">
             {job.title}
@@ -113,7 +107,10 @@ export default function JobCard({
             </span>
           </Heading>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-            <p className={`truncate text-xs ${hasCompany ? "text-muted-foreground" : "italic text-muted-foreground/80"}`}>{company}</p>
+            <p className={`truncate text-xs ${hasCompany ? "text-muted-foreground" : "italic text-muted-foreground/80"}`}>
+              {company}
+              {visual.label && ` · ${visual.label}`}
+            </p>
             {job.companyRating != null && (
               <StarRating value={job.companyRating} size={10} className="shrink-0" />
             )}
@@ -128,11 +125,15 @@ export default function JobCard({
         )}
       </div>
 
-      {/* Location / experience / openings on one line — `truncate` rather than
-          wrapping, so a long location can't push the card taller. */}
-      <div className="flex items-center gap-2 truncate text-xs text-muted-foreground">
-        <span className="inline-flex shrink-0 items-center gap-1"><MapPin size={12} /> {job.location}</span>
-        <span className="inline-flex shrink-0 items-center gap-1"><Briefcase size={12} /> {job.experience}</span>
+      {/* Location / experience / openings on one line. Only the location
+          truncates, so a long one can't push the openings count off the card. */}
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <MapPin size={12} className="shrink-0" /> <span className="truncate">{job.location}</span>
+        </span>
+        {formatExperience(job.experience) && (
+          <span className="inline-flex shrink-0 items-center gap-1"><Briefcase size={12} /> {formatExperience(job.experience)}</span>
+        )}
         <span className="inline-flex shrink-0 items-center gap-1" title={pluralize(job.openings, "opening")}>
           <Users size={12} /> {pluralize(job.openings, "opening")}
         </span>
@@ -171,8 +172,7 @@ export default function JobCard({
             drop-off the audit found. Now: read first, apply on the job page. */}
         <span
           aria-hidden="true"
-          className="inline-flex min-h-[36px] shrink-0 items-center rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-lg"
-          style={{ backgroundColor: accentOnWhiteText }}
+          className="inline-flex min-h-[36px] shrink-0 items-center rounded-lg bg-[var(--job-accent)] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-lg"
         >
           View &amp; apply
         </span>
